@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SLAX CHESS — رقعة شطرنج وتحليل Stockfish</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <style>
+    :root {
+      --bg: #050505;
+      --panel: #0f0f12;
+      --border: #222228;
+      --accent: #ff1e1e;
+      --accent-dark: #8b0000;
+      --text: #f2f2f5;
+      --muted: #8e8e98;
+      --sq-light: #d8d9de;
+      --sq-dark: #5c6370;
+      --sq-selected: rgba(255, 30, 30, 0.55);
+      --sq-last: rgba(255, 215, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.5px; }
+    .brand span { color: var(--accent); }
+
+    .status-badge {
+      background: #18181d;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: #fff;
+    }
+
+    .main-grid {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .main-grid { grid-template-columns: 1fr; justify-items: center; }
+    }
+
+    .board-wrapper {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+      background: var(--panel);
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    /* شريط التقييم */
+    .eval-bar-container {
+      width: 24px;
+      background: #1c1c21;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      position: relative;
+      border: 1px solid #333;
+    }
+
+    .eval-fill {
+      width: 100%;
+      height: 50%;
+      background: #f5f5f7;
+      transition: height 0.35s ease;
+    }
+
+    .eval-score {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #ff4d4d;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* الرقعة */
+    .board-area { position: relative; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      width: min(84vw, 520px);
+      height: min(84vw, 520px);
+      border: 2px solid #2e2e36;
+      border-radius: 8px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .square {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .square.light { background: var(--sq-light); }
+    .square.dark { background: var(--sq-dark); }
+    .square.selected { background: var(--sq-selected) !important; }
+    .square.last-move { box-shadow: inset 0 0 0 999px var(--sq-last); }
+    .square.in-check { background: radial-gradient(circle, #ff0000 0%, #8b0000 85%) !important; }
+
+    .piece {
+      width: 84%;
+      height: 84%;
+      pointer-events: none;
+      transition: transform 0.1s ease;
+    }
+
+    .hint-dot {
+      width: 28%;
+      height: 28%;
+      background: rgba(255, 30, 30, 0.75);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .hint-capture {
+      position: absolute;
+      inset: 6%;
+      border: 4px solid rgba(255, 30, 30, 0.8);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .coord {
+      position: absolute;
+      font-size: 0.65rem;
+      font-weight: 700;
+      opacity: 0.75;
+      pointer-events: none;
+    }
+    .coord-rank { top: 2px; right: 4px; }
+    .coord-file { bottom: 2px; left: 4px; }
+    .light .coord { color: #333; }
+    .dark .coord { color: #eee; }
+
+    #arrow-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* لوحة التحليل والتحكم */
+    .side-panel {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: #141418;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .engine-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .engine-line {
+      background: #0b0b0e;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border-left: 3px solid var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .score-pill {
+      display: inline-block;
+      background: var(--accent-dark);
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 8px;
+      font-weight: bold;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    button, select, input {
+      background: #1b1b22;
+      color: var(--text);
+      border: 1px solid #2c2c35;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    button:hover { border-color: var(--accent); background: #231618; }
+    button.primary { background: var(--accent-dark); border-color: var(--accent); font-weight: 700; }
+    button.primary:hover { background: var(--accent); }
+
+    .moves-box {
+      height: 165px;
+      overflow-y: auto;
+      background: #0a0a0d;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: 40px 1fr 1fr;
+      gap: 4px 8px;
+      font-family: monospace;
+      font-size: 0.88rem;
+      direction: ltr;
+    }
+
+    .move-num { color: var(--muted); }
+    .move-cell { padding: 2px 6px; border-radius: 4px; }
+    .move-cell:last-child { background: rgba(255, 30, 30, 0.2); color: #ff6b6b; font-weight: bold; }
+
+    .fen-row { display: flex; gap: 6px; }
+    .fen-row input { flex: 1; direction: ltr; font-family: monospace; font-size: 0.8rem; cursor: text; }
+
+    /* نافذة الترقية */
+    .promo-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .promo-box {
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      padding: 18px;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .promo-options { display: flex; gap: 10px; margin-top: 12px; }
+    .promo-btn { width: 64px; height: 64px; padding: 6px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">SLAX <span>CHESS</span> AI</div>
+    <div class="status-badge" id="game-status">دور الأبيض للعب</div>
+  </header>
+
+  <div class="main-grid">
+    <!-- الرقعة + شريط التقييم -->
+    <div class="board-wrapper">
+      <div class="eval-bar-container" title="تقييم المحرك للأبيض والأسود">
+        <div class="eval-score" id="eval-text">0.0</div>
+        <div class="eval-fill" id="eval-fill"></div>
+      </div>
+
+      <div class="board-area">
+        <div class="board" id="board"></div>
+        <svg id="arrow-layer" viewBox="0 0 800 800"></svg>
+      </div>
+    </div>
+
+    <!-- لوحة التحليل والتحكم -->
+    <div class="side-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>تحليل محرك Stockfish المباشر</span>
+          <span id="engine-depth">جاري التهيئة...</span>
+        </div>
+        <div class="engine-lines" id="engine-lines">
+          <div class="engine-line">في انتظار تحميل المحرك...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>وضع اللعب والإعدادات</span></div>
+        <div class="controls-grid">
+          <select id="game-mode">
+            <option value="analysis">وضع التحليل الحر (الطرفان)</option>
+            <option value="ai-black">العب بالأبيض ضد الكمبيوتر</option>
+            <option value="ai-white">العب بالأسود ضد الكمبيوتر</option>
+          </select>
+          <select id="ai-level">
+            <option value="5">مستوى المحرك: مبتدئ (عمق 5)</option>
+            <option value="10" selected>مستوى المحرك: متوسط (عمق 10)</option>
+            <option value="15">مستوى المحرك: قوي (عمق 15)</option>
+          </select>
+          <button class="primary" onclick="resetGame()">مباراة جديدة</button>
+          <button onclick="undoMove()">تراجع عن نقلة ↩</button>
+          <button onclick="flipBoard()">قلب الرقعة ⇅</button>
+          <button onclick="toggleArrows()">إظهار/إخفاء سهم التحليل</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>سجل النقلات (PGN)</span>
+          <button style="padding:3px 8px;font-size:0.75rem" onclick="copyPGN()">نسخ PGN</button>
+        </div>
+        <div class="moves-box" id="moves-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>وضعية الرقعة (FEN)</span></div>
+        <div class="fen-row">
+          <input type="text" id="fen-input" placeholder="أدخل كود FEN..." />
+          <button onclick="loadFEN()">تحميل</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة ترقية البيدق -->
+  <div class="promo-modal" id="promo-modal">
+    <div class="promo-box">
+      <div>اختر قطعة الترقية</div>
+      <div class="promo-options" id="promo-options"></div>
+    </div>
+  </div>
+
+<script>
+  const game = new Chess();
+  const boardEl = document.getElementById('board');
+  const arrowLayer = document.getElementById('arrow-layer');
+  let selectedSquare = null;
+  let legalTargets = [];
+  let flipped = false;
+  let showBestArrow = true;
+  let pendingPromotion = null;
+  let bestMoveUci = null;
+
+  // روابط صور قطع الشطرنج القياسية (Cburnett SVG)
+  const PIECE_IMAGES = {
+    wP: 'https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg',
+    wN: 'https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg',
+    wB: 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg',
+    wR: 'https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg',
+    wQ: 'https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg',
+    wK: 'https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg',
+    bP: 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Chess_pdt45.svg',
+    bN: 'https://upload.wikimedia.org/wikipedia/commons/e/ef/Chess_ndt45.svg',
+    bB: 'https://upload.wikimedia.org/wikipedia/commons/9/98/Chess_bdt45.svg',
+    bR: 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Chess_rdt45.svg',
+    bQ: 'https://upload.wikimedia.org/wikipedia/commons/4/47/Chess_qdt45.svg',
+    bK: 'https://upload.wikimedia.org/wikipedia/commons/f/f0/Chess_kdt45.svg'
+  };
+
+  // تشغيل Stockfish عبر Web Worker من CDN
+  let stockfish = null;
+  let pvLines = {};
+
+  async function initStockfish() {
+    try {
+      const res = await fetch('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js');
+      const code = await res.text();
+      const blob = new Blob([code], { type: 'application/javascript' });
+      stockfish = new Worker(URL.createObjectURL(blob));
+
+      stockfish.onmessage = (e) => handleEngineMessage(e.data);
+      stockfish.postMessage('uci');
+      stockfish.postMessage('setoption name MultiPV value 3');
+      stockfish.postMessage('isready');
+      analyzePosition();
+    } catch (err) {
+      document.getElementById('engine-depth').textContent = 'تعذر تحميل المحرك';
+      document.getElementById('engine-lines').innerHTML =
+        '<div class="engine-line">تأكد من الاتصال بالإنترنت لتحميل Stockfish.</div>';
+    }
+  }
+
+  function analyzePosition() {
+    if (!stockfish) return;
+    pvLines = {};
+    bestMoveUci = null;
+    drawBestArrow(null);
+
+    if (game.game_over()) {
+      document.getElementById('engine-depth').textContent = 'انتهت المباراة';
+      return;
+    }
+
+    stockfish.postMessage('stop');
+    stockfish.postMessage('position fen ' + game.fen());
+    const depth = document.getElementById('ai-level').value;
+    stockfish.postMessage('go depth ' + depth);
+  }
+
+  function handleEngineMessage(line) {
+    if (typeof line !== 'string') return;
+
+    if (line.startsWith('info depth')) {
+      const depthMatch = line.match(/depth (\d+)/);
+      const multipvMatch = line.match(/multipv (\d+)/);
+      const scoreCpMatch = line.match(/score cp (-?\d+)/);
+      const scoreMateMatch = line.match(/score mate (-?\d+)/);
+      const pvMatch = line.match(/ pv (.+)$/);
+
+      if (depthMatch && pvMatch) {
+        const depth = depthMatch[1];
+        const idx = multipvMatch ? multipvMatch[1] : '1';
+        const turnMultiplier = game.turn() === 'w' ? 1 : -1;
+
+        let scoreText = '0.0';
+        let whitePercent = 50;
+
+        if (scoreMateMatch) {
+          const mateIn = parseInt(scoreMateMatch[1], 10) * turnMultiplier;
+          scoreText = (mateIn > 0 ? '+M' : '-M') + Math.abs(mateIn);
+          whitePercent = mateIn > 0 ? 96 : 4;
+        } else if (scoreCpMatch) {
+          const cp = (parseInt(scoreCpMatch[1], 10) * turnMultiplier) / 100;
+          scoreText = (cp > 0 ? '+' : '') + cp.toFixed(1);
+          whitePercent = Math.max(5, Math.min(95, 50 + cp * 5));
+        }
+
+        pvLines[idx] = { scoreText, pv: pvMatch[1], whitePercent };
+        document.getElementById('engine-depth').textContent = `العمق: ${depth}`;
+
+        if (idx === '1') {
+          document.getElementById('eval-text').textContent = scoreText;
+          document.getElementById('eval-fill').style.height = whitePercent + '%';
+          bestMoveUci = pvMatch[1].split(' ')[0];
+          drawBestArrow(bestMoveUci);
+        }
+
+        renderEngineLines();
+      }
+    }
+
+    if (line.startsWith('bestmove')) {
+      const moveUci = line.split(' ')[1];
+      const mode = document.getElementById('game-mode').value;
+      const isAiTurn =
+        (mode === 'ai-black' && game.turn() === 'b') ||
+        (mode === 'ai-white' && game.turn() === 'w');
+
+      if (isAiTurn && moveUci && moveUci !== '(none)') {
+        setTimeout(() => {
+          game.move({
+            from: moveUci.slice(0, 2),
+            to: moveUci.slice(2, 4),
+            promotion: moveUci[4] || 'q'
+          });
+          updateAll();
+        }, 250);
+      }
+    }
+  }
+
+  function renderEngineLines() {
+    const container = document.getElementById('engine-lines');
+    const keys = Object.keys(pvLines).sort();
+    if (!keys.length) return;
+    container.innerHTML = keys.map(k => {
+      const item = pvLines[k];
+      return `<div class="engine-line"><span class="score-pill">${item.scoreText}</span>${item.pv}</div>`;
+    }).join('');
+  }
+
+  function drawBestArrow(uci) {
+    arrowLayer.innerHTML = '';
+    if (!uci || !showBestArrow || uci.length < 4) return;
+
+    const from = squareToCoords(uci.slice(0, 2));
+    const to = squareToCoords(uci.slice(2, 4));
+
+    arrowLayer.innerHTML = `
+      <defs>
+        <marker id="arrowhead" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto">
+          <polygon points="0 0, 4 2, 0 4" fill="rgba(255, 30, 30, 0.88)" />
+        </marker>
+      </defs>
+      <line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}"
+            stroke="rgba(255, 30, 30, 0.88)" stroke-width="14"
+            stroke-linecap="round" marker-end="url(#arrowhead)" />
+    `;
+  }
+
+  function squareToCoords(sq) {
+    const files = 'abcdefgh';
+    let col = files.indexOf(sq[0]);
+    let row = 8 - parseInt(sq[1], 10);
+    if (flipped) { col = 7 - col; row = 7 - row; }
+    return { x: col * 100 + 50, y: row * 100 + 50 };
+  }
+
+  function renderBoard() {
+    boardEl.innerHTML = '';
+    const board = game.board();
+    const history = game.history({ verbose: true });
+    const lastMove = history[history.length - 1];
+    const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const row = flipped ? 7 - r : r;
+        const col = flipped ? 7 - c : c;
+        const sqName = files[col] + (8 - row);
+        const piece = board[row][col];
+
+        const sqDiv = document.createElement('div');
+        sqDiv.className = 'square ' + ((row + col) % 2 === 0 ? 'light' : 'dark');
+
+        if (selectedSquare === sqName) sqDiv.classList.add('selected');
+        if (lastMove && (lastMove.from === sqName || lastMove.to === sqName)) {
+          sqDiv.classList.add('last-move');
+        }
+        if (piece && piece.type === 'k' && piece.color === game.turn() && game.in_check()) {
+          sqDiv.classList.add('in-check');
+        }
+
+        if (c === 0) {
+          const rankSpan = document.createElement('span');
+          rankSpan.className = 'coord coord-rank';
+          rankSpan.textContent = 8 - row;
+          sqDiv.appendChild(rankSpan);
+        }
+        if (r === 7) {
+          const fileSpan = document.createElement('span');
+          fileSpan.className = 'coord coord-file';
+          fileSpan.textContent = files[col];
+          sqDiv.appendChild(fileSpan);
+        }
+
+        if (piece) {
+          const img = document.createElement('img');
+          img.src = PIECE_IMAGES[piece.color + piece.type.toUpperCase()];
+          img.className = 'piece';
+          sqDiv.appendChild(img);
+        }
+
+        const targetMove = legalTargets.find(m => m.to === sqName);
+        if (targetMove) {
+          const dot = document.createElement('div');
+          dot.className = targetMove.captured ? 'hint-capture' : 'hint-dot';
+          sqDiv.appendChild(dot);
+        }
+
+        sqDiv.onclick = () => onSquareClick(sqName);
+        boardEl.appendChild(sqDiv);
+      }
+    }
+  }
+
+  function onSquareClick(sqName) {
+    if (game.game_over()) return;
+
+    const mode = document.getElementById('game-mode').value;
+    if ((mode === 'ai-black' && game.turn() === 'b') || (mode === 'ai-white' && game.turn() === 'w')) {
+      return;
+    }
+
+    const moveMatch = legalTargets.find(m => m.to === sqName);
+    if (moveMatch) {
+      if (moveMatch.flags.includes('p')) {
+        openPromotionModal(selectedSquare, sqName);
+        return;
+      }
+      game.move({ from: selectedSquare, to: sqName });
+      selectedSquare = null;
+      legalTargets = [];
+      updateAll();
+      return;
+    }
+
+    const piece = game.get(sqName);
+    if (piece && piece.color === game.turn()) {
+      selectedSquare = sqName;
+      legalTargets = game.moves({ square: sqName, verbose: true });
+    } else {
+      selectedSquare = null;
+      legalTargets = [];
+    }
+    renderBoard();
+  }
+
+  function openPromotionModal(from, to) {
+    pendingPromotion = { from, to };
+    const color = game.turn();
+    const opts = document.getElementById('promo-options');
+    opts.innerHTML = ['q', 'r', 'b', 'n'].map(p => `
+      <button class="promo-btn" onclick="confirmPromotion('${p}')">
+        <img src="${PIECE_IMAGES[color + p.toUpperCase()]}" style="width:100%;height:100%" />
+      </button>
+    `).join('');
+    document.getElementById('promo-modal').style.display = 'flex';
+  }
+
+  function confirmPromotion(pieceType) {
+    document.getElementById('promo-modal').style.display = 'none';
+    if (!pendingPromotion) return;
+    game.move({ from: pendingPromotion.from, to: pendingPromotion.to, promotion: pieceType });
+    pendingPromotion = null;
+    selectedSquare = null;
+    legalTargets = [];
+    updateAll();
+  }
+
+  function updateStatusAndHistory() {
+    const statusEl = document.getElementById('game-status');
+    if (game.in_checkmate()) {
+      statusEl.textContent = 'كش مات! فاز ' + (game.turn() === 'w' ? 'الأسود' : 'الأبيض');
+    } else if (game.in_draw()) {
+      statusEl.textContent = 'انتهت المباراة بالتعادل';
+    } else {
+      statusEl.textContent = (game.turn() === 'w' ? 'دور الأبيض' : 'دور الأسود') +
+        (game.in_check() ? ' (كش!)' : '');
+    }
+
+    const history = game.history();
+    const movesEl = document.getElementById('moves-list');
+    let html = '';
+    for (let i = 0; i < history.length; i += 2) {
+      html += `
+        <div class="move-num">${i / 2 + 1}.</div>
+        <div class="move-cell">${history[i] || ''}</div>
+        <div class="move-cell">${history[i + 1] || ''}</div>
+      `;
+    }
+    movesEl.innerHTML = html;
+    movesEl.scrollTop = movesEl.scrollHeight;
+    document.getElementById('fen-input').value = game.fen();
+  }
+
+  function updateAll() {
+    renderBoard();
+    updateStatusAndHistory();
+    analyzePosition();
+  }
+
+  function resetGame() {
+    game.reset();
+    selectedSquare = null;
+    legalTargets = [];
+    updateAll();
+  }
+
+  function undoMove() {
+    game.undo();
+    if (document.getElementById('game-mode').value !== 'analysis') game.undo();
+    selectedSquare = null;
+    legalTargets = [];
+    updateAll();
+  }
+
+  function flipBoard() {
+    flipped = !flipped;
+    renderBoard();
+    drawBestArrow(bestMoveUci);
+  }
+
+  function toggleArrows() {
+    showBestArrow = !showBestArrow;
+    drawBestArrow(bestMoveUci);
+  }
+
+  function loadFEN() {
+    const fen = document.getElementById('fen-input').value.trim();
+    if (game.load(fen)) {
+      selectedSquare = null;
+      legalTargets = [];
+      updateAll();
+    } else {
+      alert('كود FEN غير صالح');
+    }
+  }
+
+  function copyPGN() {
+    navigator.clipboard.writeText(game.pgn());
+    alert('تم نسخ سجل PGN');
+  }
+
+  document.getElementById('game-mode').addEventListener('change', () => analyzePosition());
+  updateAll();
+  initStockfish();
+</script>
+</body>
+</html>
