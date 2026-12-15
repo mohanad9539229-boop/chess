@@ -1,745 +1,1698 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SLAX CHESS — رقعة شطرنج وتحليل Stockfish</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-  <style>
-    :root {
-      --bg: #050505;
-      --panel: #0f0f12;
-      --border: #222228;
-      --accent: #ff1e1e;
-      --accent-dark: #8b0000;
-      --text: #f2f2f5;
-      --muted: #8e8e98;
-      --sq-light: #d8d9de;
-      --sq-dark: #5c6370;
-      --sq-selected: rgba(255, 30, 30, 0.55);
-      --sq-last: rgba(255, 215, 0, 0.35);
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Étoile Chess — Luxury Coquette Analytics</title>
+    <!-- Google Fonts: Cormorant Garamond (Luxury Serif) & Plus Jakarta Sans (Clean Modern Sans) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chess.js for full legal chess rules & PGN/FEN validation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <!-- Tone.js for delicate luxury crystal/harp sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 14px;
-    }
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        pearl: '#FFF9FB',
+                        blush: '#FFEBF2',
+                        roseDust: '#F7D1DF',
+                        roseGold: '#D4A373',
+                        roseAccent: '#E08E9B',
+                        velvetRose: '#FF85A1',
+                        deepPlum: '#2D1E2F',
+                        plumMuted: '#6D5470',
+                    },
+                    boxShadow: {
+                        'luxury': '0 20px 50px -12px rgba(224, 142, 155, 0.25), 0 4px 16px -2px rgba(45, 30, 47, 0.04)',
+                        'glow': '0 0 20px rgba(255, 133, 161, 0.45)',
+                        'inner-pearl': 'inset 0 2px 6px rgba(255, 255, 255, 0.85)',
+                    }
+                }
+            }
+        }
+    </script>
 
-    header {
-      width: 100%;
-      max-width: 1120px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 16px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      margin-bottom: 14px;
-    }
+    <style>
+        :root {
+            --pearl-white: #FFF9FB;
+            --blush-pink: #FFEBF2;
+            --rose-gold: #D4A373;
+            --rose-accent: #E08E9B;
+            --velvet-rose: #FF85A1;
+            --deep-plum: #2D1E2F;
+        }
 
-    .brand { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.5px; }
-    .brand span { color: var(--accent); }
+        body {
+            background: radial-gradient(circle at 12% 18%, #FFF9FB 0%, #FFEBF2 48%, #FADCE7 100%);
+            color: var(--deep-plum);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
 
-    .status-badge {
-      background: #18181d;
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      color: #fff;
-    }
+        /* Frosted Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(224, 142, 155, 0.35);
+            box-shadow: 0 20px 50px -12px rgba(224, 142, 155, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.9);
+        }
 
-    .main-grid {
-      width: 100%;
-      max-width: 1120px;
-      display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 16px;
-      align-items: start;
-    }
+        .glass-pill {
+            background: rgba(255, 249, 251, 0.85);
+            border: 1px solid rgba(212, 163, 115, 0.35);
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
 
-    @media (max-width: 880px) {
-      .main-grid { grid-template-columns: 1fr; justify-items: center; }
-    }
+        .glass-pill:hover {
+            transform: translateY(-1.5px) scale(1.02);
+            box-shadow: 0 6px 18px rgba(255, 133, 161, 0.25);
+            border-color: #FF85A1;
+        }
 
-    .board-wrapper {
-      display: flex;
-      gap: 10px;
-      align-items: stretch;
-      background: var(--panel);
-      padding: 12px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-    }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 235, 242, 0.4);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(224, 142, 155, 0.5);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FF85A1;
+        }
 
-    /* شريط التقييم */
-    .eval-bar-container {
-      width: 24px;
-      background: #1c1c21;
-      border-radius: 6px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      position: relative;
-      border: 1px solid #333;
-    }
+        /* Chessboard Squares */
+        .sq-light {
+            background: linear-gradient(135deg, #FFFFFF 0%, #FFF7FA 100%);
+        }
+        .sq-dark {
+            background: linear-gradient(135deg, #FAD4E2 0%, #F4C1D4 100%);
+        }
+        .sq-selected {
+            box-shadow: inset 0 0 0 3px #FF85A1, inset 0 0 18px rgba(255, 133, 161, 0.45);
+            background: radial-gradient(circle, #FFF0F5 20%, #FFC2D4 100%) !important;
+        }
+        .sq-last-move {
+            background: rgba(255, 182, 203, 0.48) !important;
+            box-shadow: inset 0 0 12px rgba(212, 163, 115, 0.35);
+        }
+        .sq-check {
+            background: radial-gradient(circle, #FF758F 0%, #FFB3C6 85%) !important;
+            animation: pulseCheck 1.5s infinite ease-in-out;
+        }
 
-    .eval-fill {
-      width: 100%;
-      height: 50%;
-      background: #f5f5f7;
-      transition: height 0.35s ease;
-    }
+        @keyframes pulseCheck {
+            0%, 100% { box-shadow: inset 0 0 12px rgba(201, 24, 74, 0.6); }
+            50% { box-shadow: inset 0 0 24px rgba(201, 24, 74, 0.9); }
+        }
 
-    .eval-score {
-      position: absolute;
-      top: 6px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 0.68rem;
-      font-weight: 700;
-      color: #ff4d4d;
-      writing-mode: vertical-rl;
-      text-orientation: mixed;
-      z-index: 2;
-      pointer-events: none;
-    }
+        /* Spring Physics Piece Animation */
+        .piece-wrapper {
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+            cursor: grab;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .piece-wrapper:hover {
+            transform: translateY(-3px) scale(1.06);
+            filter: drop-shadow(0 8px 10px rgba(45, 30, 47, 0.22));
+        }
+        .piece-wrapper:active {
+            cursor: grabbing;
+            transform: scale(1.1);
+        }
 
-    /* الرقعة */
-    .board-area { position: relative; }
-    .board {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      width: min(84vw, 520px);
-      height: min(84vw, 520px);
-      border: 2px solid #2e2e36;
-      border-radius: 8px;
-      overflow: hidden;
-      user-select: none;
-    }
+        /* Legal Move Dot & Capture Ring */
+        .legal-dot {
+            width: 26%;
+            height: 26%;
+            border-radius: 9999px;
+            background: radial-gradient(circle, #FF85A1 0%, #E08E9B 100%);
+            box-shadow: 0 0 10px rgba(255, 133, 161, 0.7);
+            pointer-events: none;
+            animation: popIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .legal-capture {
+            width: 84%;
+            height: 84%;
+            border-radius: 9999px;
+            border: 3px dashed #FF85A1;
+            box-shadow: 0 0 12px rgba(255, 133, 161, 0.5);
+            pointer-events: none;
+            animation: spinSlow 8s linear infinite;
+        }
 
-    .square {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes spinSlow {
+            100% { transform: rotate(360deg); }
+        }
 
-    .square.light { background: var(--sq-light); }
-    .square.dark { background: var(--sq-dark); }
-    .square.selected { background: var(--sq-selected) !important; }
-    .square.last-move { box-shadow: inset 0 0 0 999px var(--sq-last); }
-    .square.in-check { background: radial-gradient(circle, #ff0000 0%, #8b0000 85%) !important; }
+        /* Sparkling Particles */
+        .sparkle-particle {
+            position: absolute;
+            pointer-events: none;
+            z-index: 40;
+            animation: floatSparkle 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes floatSparkle {
+            0% {
+                transform: translate(0, 0) scale(0.4) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--tx), var(--ty)) scale(1.15) rotate(180deg);
+                opacity: 0;
+            }
+        }
 
-    .piece {
-      width: 84%;
-      height: 84%;
-      pointer-events: none;
-      transition: transform 0.1s ease;
-    }
+        /* Shimmer Celebration Overlay */
+        @keyframes shimmerSweep {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .luxury-shimmer {
+            background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,240,245,0.75) 50%, rgba(255,255,255,0) 100%);
+            background-size: 200% 100%;
+            animation: shimmerSweep 2.6s infinite linear;
+        }
 
-    .hint-dot {
-      width: 28%;
-      height: 28%;
-      background: rgba(255, 30, 30, 0.75);
-      border-radius: 50%;
-      pointer-events: none;
-    }
+        /* Evaluation Bar Liquid Transition */
+        #evalFillWhite {
+            transition: height 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
 
-    .hint-capture {
-      position: absolute;
-      inset: 6%;
-      border: 4px solid rgba(255, 30, 30, 0.8);
-      border-radius: 50%;
-      pointer-events: none;
-    }
-
-    .coord {
-      position: absolute;
-      font-size: 0.65rem;
-      font-weight: 700;
-      opacity: 0.75;
-      pointer-events: none;
-    }
-    .coord-rank { top: 2px; right: 4px; }
-    .coord-file { bottom: 2px; left: 4px; }
-    .light .coord { color: #333; }
-    .dark .coord { color: #eee; }
-
-    #arrow-layer {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 5;
-    }
-
-    /* لوحة التحليل والتحكم */
-    .side-panel {
-      width: 100%;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .card {
-      background: #141418;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-    }
-
-    .card-title {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .engine-lines {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-family: monospace;
-      font-size: 0.85rem;
-      direction: ltr;
-      text-align: left;
-    }
-
-    .engine-line {
-      background: #0b0b0e;
-      padding: 7px 10px;
-      border-radius: 6px;
-      border-left: 3px solid var(--accent);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .score-pill {
-      display: inline-block;
-      background: var(--accent-dark);
-      color: #fff;
-      padding: 1px 6px;
-      border-radius: 4px;
-      margin-right: 8px;
-      font-weight: bold;
-    }
-
-    .controls-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    button, select, input {
-      background: #1b1b22;
-      color: var(--text);
-      border: 1px solid #2c2c35;
-      padding: 9px 12px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-
-    button:hover { border-color: var(--accent); background: #231618; }
-    button.primary { background: var(--accent-dark); border-color: var(--accent); font-weight: 700; }
-    button.primary:hover { background: var(--accent); }
-
-    .moves-box {
-      height: 165px;
-      overflow-y: auto;
-      background: #0a0a0d;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-      display: grid;
-      grid-template-columns: 40px 1fr 1fr;
-      gap: 4px 8px;
-      font-family: monospace;
-      font-size: 0.88rem;
-      direction: ltr;
-    }
-
-    .move-num { color: var(--muted); }
-    .move-cell { padding: 2px 6px; border-radius: 4px; }
-    .move-cell:last-child { background: rgba(255, 30, 30, 0.2); color: #ff6b6b; font-weight: bold; }
-
-    .fen-row { display: flex; gap: 6px; }
-    .fen-row input { flex: 1; direction: ltr; font-family: monospace; font-size: 0.8rem; cursor: text; }
-
-    /* نافذة الترقية */
-    .promo-modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.78);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 50;
-    }
-    .promo-box {
-      background: var(--panel);
-      border: 1px solid var(--accent);
-      padding: 18px;
-      border-radius: 12px;
-      text-align: center;
-    }
-    .promo-options { display: flex; gap: 10px; margin-top: 12px; }
-    .promo-btn { width: 64px; height: 64px; padding: 6px; }
-  </style>
+        /* Accuracy Ring Stroke Transition */
+        .ring-progress {
+            transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+    </style>
 </head>
-<body>
+<body class="antialiased selection:bg-velvetRose selection:text-white">
 
-  <header>
-    <div class="brand">SLAX <span>CHESS</span> AI</div>
-    <div class="status-badge" id="game-status">دور الأبيض للعب</div>
-  </header>
-
-  <div class="main-grid">
-    <!-- الرقعة + شريط التقييم -->
-    <div class="board-wrapper">
-      <div class="eval-bar-container" title="تقييم المحرك للأبيض والأسود">
-        <div class="eval-score" id="eval-text">0.0</div>
-        <div class="eval-fill" id="eval-fill"></div>
-      </div>
-
-      <div class="board-area">
-        <div class="board" id="board"></div>
-        <svg id="arrow-layer" viewBox="0 0 800 800"></svg>
-      </div>
+    <!-- Subtle Decorative Background Orbs -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+        <div class="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-pink-200/40 blur-3xl"></div>
+        <div class="absolute top-1/3 -right-24 w-80 h-80 rounded-full bg-rose-200/40 blur-3xl"></div>
+        <div class="absolute -bottom-24 left-1/3 w-96 h-96 rounded-full bg-amber-100/40 blur-3xl"></div>
     </div>
 
-    <!-- لوحة التحليل والتحكم -->
-    <div class="side-panel">
-      <div class="card">
-        <div class="card-title">
-          <span>تحليل محرك Stockfish المباشر</span>
-          <span id="engine-depth">جاري التهيئة...</span>
+    <!-- Top Luxury Navigation Bar -->
+    <header class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <!-- Coquette Bow & Crown Logo -->
+            <div class="w-11 h-11 rounded-2xl glass-panel flex items-center justify-center shadow-glow relative">
+                <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none">
+                    <path d="M18 6L21.5 13L29 10L26 22H10L7 10L14.5 13L18 6Z" fill="url(#logoGrad)" stroke="#D4A373" stroke-width="1.5" stroke-linejoin="round"/>
+                    <circle cx="18" cy="5" r="2" fill="#FF85A1"/>
+                    <circle cx="7" cy="9" r="1.5" fill="#D4A373"/>
+                    <circle cx="29" cy="9" r="1.5" fill="#D4A373"/>
+                    <rect x="9" y="24" width="18" height="3.5" rx="1.75" fill="#D4A373"/>
+                    <defs>
+                        <linearGradient id="logoGrad" x1="7" y1="6" x2="29" y2="24" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#FFF9FB"/>
+                            <stop offset="1" stop-color="#FF85A1"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-deepPlum">Étoile Chess</h1>
+                    <span class="text-[10px] uppercase tracking-widest font-semibold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-pink-100 to-rose-100 text-roseAccent border border-roseAccent/30">
+                        Couture Review
+                    </span>
+                </div>
+                <p class="text-xs text-plumMuted hidden sm:block">Grandmaster Engine Analytics &amp; Coquette Atelier</p>
+            </div>
         </div>
-        <div class="engine-lines" id="engine-lines">
-          <div class="engine-line">في انتظار تحميل المحرك...</div>
-        </div>
-      </div>
 
-      <div class="card">
-        <div class="card-title"><span>وضع اللعب والإعدادات</span></div>
-        <div class="controls-grid">
-          <select id="game-mode">
-            <option value="analysis">وضع التحليل الحر (الطرفان)</option>
-            <option value="ai-black">العب بالأبيض ضد الكمبيوتر</option>
-            <option value="ai-white">العب بالأسود ضد الكمبيوتر</option>
-          </select>
-          <select id="ai-level">
-            <option value="5">مستوى المحرك: مبتدئ (عمق 5)</option>
-            <option value="10" selected>مستوى المحرك: متوسط (عمق 10)</option>
-            <option value="15">مستوى المحرك: قوي (عمق 15)</option>
-          </select>
-          <button class="primary" onclick="resetGame()">مباراة جديدة</button>
-          <button onclick="undoMove()">تراجع عن نقلة ↩</button>
-          <button onclick="flipBoard()">قلب الرقعة ⇅</button>
-          <button onclick="toggleArrows()">إظهار/إخفاء سهم التحليل</button>
-        </div>
-      </div>
+        <!-- Mode & Preset Game Selector + Sound Toggle -->
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <select id="presetSelect" aria-label="Select Showcase Game" class="glass-pill text-xs sm:text-sm font-medium text-deepPlum px-3.5 py-2 rounded-full outline-none cursor-pointer">
+                <option value="immortal">✨ The Rose Immortal (Review)</option>
+                <option value="opera">🎀 Paris Opera House (1858)</option>
+                <option value="queenGambit">👑 Coquette Queen's Gambit</option>
+                <option value="freeplay">🤍 Free Play vs. Étoile AI</option>
+            </select>
 
-      <div class="card">
-        <div class="card-title">
-          <span>سجل النقلات (PGN)</span>
-          <button style="padding:3px 8px;font-size:0.75rem" onclick="copyPGN()">نسخ PGN</button>
-        </div>
-        <div class="moves-box" id="moves-list"></div>
-      </div>
+            <button id="soundToggleBtn" class="glass-pill p-2.5 rounded-full text-deepPlum flex items-center gap-1.5 text-xs font-semibold" title="Toggle Chime Sound Effects">
+                <span id="soundIcon">🔔</span>
+                <span class="hidden md:inline">Chimes On</span>
+            </button>
 
-      <div class="card">
-        <div class="card-title"><span>وضعية الرقعة (FEN)</span></div>
-        <div class="fen-row">
-          <input type="text" id="fen-input" placeholder="أدخل كود FEN..." />
-          <button onclick="loadFEN()">تحميل</button>
+            <button id="newGameBtn" class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-velvetRose to-roseAccent shadow-md hover:shadow-glow transition-all duration-300 hover:scale-[1.03] active:scale-95">
+                + New Board
+            </button>
         </div>
-      </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 py-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- LEFT / CENTER: Chessboard Stage + Vertical Liquid Evaluation Bar -->
+        <section class="lg:col-span-7 flex flex-col items-center justify-center">
+            
+            <!-- Top Player Bar (Rose/Black) -->
+            <div class="w-full max-w-[600px] flex items-center justify-between mb-2.5 px-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-velvetRose to-roseGold p-[2px] shadow-sm">
+                        <div class="w-full h-full rounded-full bg-deepPlum flex items-center justify-center text-white text-xs font-serif font-bold">
+                            ♛
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="topPlayerName" class="text-sm font-bold text-deepPlum">Madame Rosé (2780)</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-pink-100 text-velvetRose font-semibold">ROSE</span>
+                        </div>
+                        <div id="capturedByBlack" class="flex items-center gap-0.5 h-4 text-xs text-plumMuted"></div>
+                    </div>
+                </div>
+                <div id="topAdvantageTag" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/70 border border-roseAccent/30 text-plumMuted">
+                    Equal
+                </div>
+            </div>
+
+            <!-- Board + Evaluation Bar Wrapper -->
+            <div class="w-full max-w-[600px] flex items-stretch gap-3 sm:gap-4">
+                
+                <!-- Vertical Liquid-Fill Evaluation Bar -->
+                <div class="w-6 sm:w-7 rounded-2xl glass-panel p-1 flex flex-col justify-between relative overflow-hidden shadow-luxury select-none" title="Engine Evaluation">
+                    <!-- Top numeric eval label -->
+                    <span id="evalTopText" class="z-10 text-[9px] sm:text-[10px] font-bold text-center text-deepPlum pt-1">0.0</span>
+                    
+                    <!-- Liquid container -->
+                    <div class="absolute inset-1 rounded-xl overflow-hidden bg-gradient-to-b from-[#E08E9B] via-[#FF85A1] to-[#F497B6]">
+                        <!-- Pearl White Advantage Liquid Fill (grows from bottom) -->
+                        <div id="evalFillWhite" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#FFFFFF] via-[#FFF9FB] to-[#FFEBF2] shadow-[0_-4px_12px_rgba(255,255,255,0.8)]" style="height: 52%;"></div>
+                        <!-- Center 0.0 hairline marker -->
+                        <div class="absolute top-1/2 left-0 right-0 h-[1.5px] bg-roseGold/60 z-10"></div>
+                    </div>
+
+                    <!-- Bottom numeric eval label -->
+                    <span id="evalBottomText" class="z-10 text-[9px] sm:text-[10px] font-bold text-center text-deepPlum pb-1">+0.2</span>
+                </div>
+
+                <!-- 8x8 Luxury Chessboard Container -->
+                <div id="boardContainer" class="relative flex-1 aspect-square rounded-[24px] p-2.5 sm:p-3.5 glass-panel shadow-luxury">
+                    <!-- Decorative Rose-Gold Inner Frame -->
+                    <div class="relative w-full h-full rounded-2xl overflow-hidden border-2 border-roseGold/45 shadow-inner">
+                        
+                        <!-- 8x8 Grid Squares -->
+                        <div id="chessboardGrid" class="w-full h-full grid grid-cols-8 grid-rows-8"></div>
+
+                        <!-- Dynamic SVG Overlay for Best Move & Threat Arrows -->
+                        <svg id="arrowOverlay" class="absolute inset-0 w-full h-full pointer-events-none z-20" viewBox="0 0 800 800">
+                            <defs>
+                                <linearGradient id="bestArrowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#FF85A1" stop-opacity="0.88"/>
+                                    <stop offset="100%" stop-color="#D4A373" stop-opacity="0.92"/>
+                                </linearGradient>
+                                <linearGradient id="threatArrowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.72"/>
+                                    <stop offset="100%" stop-color="#F472B6" stop-opacity="0.78"/>
+                                </linearGradient>
+                                <filter id="arrowGlow" x="-20%" y="-20%" width="140%" height="140%">
+                                    <feGaussianBlur stdDeviation="6" result="blur" />
+                                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                                </filter>
+                            </defs>
+                            <g id="arrowsGroup" filter="url(#arrowGlow)"></g>
+                        </svg>
+
+                        <!-- Particle Effects Layer -->
+                        <div id="particlesLayer" class="absolute inset-0 pointer-events-none z-30 overflow-hidden"></div>
+
+                        <!-- Checkmate / Win Luxury Shimmer Banner -->
+                        <div id="gameEndBanner" class="hidden absolute inset-0 z-40 bg-white/40 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center luxury-shimmer">
+                            <div class="glass-panel rounded-3xl p-6 max-w-xs border-2 border-roseGold/60 shadow-glow transform transition-all">
+                                <div class="text-3xl mb-2">👑✨🎀</div>
+                                <h2 id="gameEndTitle" class="font-serif text-2xl font-bold text-deepPlum mb-1">Checkmate!</h2>
+                                <p id="gameEndSubtitle" class="text-xs text-plumMuted mb-4">Pearl White triumphs with royal grace.</p>
+                                <button id="closeBannerBtn" class="px-5 py-2 rounded-full text-xs font-semibold text-white bg-gradient-to-r from-velvetRose to-roseGold shadow hover:scale-105 transition">
+                                    Inspect Analysis
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Player Bar (Pearl White) -->
+            <div class="w-full max-w-[600px] flex items-center justify-between mt-2.5 px-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-roseGold to-pink-200 p-[2px] shadow-sm">
+                        <div class="w-full h-full rounded-full bg-pearl flex items-center justify-center text-deepPlum text-xs font-serif font-bold">
+                            ♕
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="bottomPlayerName" class="text-sm font-bold text-deepPlum">Lady Aurelia (2820)</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-white text-roseGold border border-roseGold/40 font-semibold">PEARL</span>
+                        </div>
+                        <div id="capturedByWhite" class="flex items-center gap-0.5 h-4 text-xs text-plumMuted"></div>
+                    </div>
+                </div>
+                <div id="turnIndicator" class="text-xs font-semibold px-3 py-1 rounded-full bg-white/85 border border-roseGold/40 text-deepPlum shadow-sm flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-velvetRose animate-ping"></span>
+                    <span>Pearl to move</span>
+                </div>
+            </div>
+
+            <!-- Playback & Board Controls Dock -->
+            <div class="mt-4 glass-panel px-4 py-2.5 rounded-full flex items-center gap-2 sm:gap-3 shadow-luxury">
+                <button id="btnFirst" class="glass-pill w-9 h-9 rounded-full flex items-center justify-center text-deepPlum font-bold text-xs" title="First Move">
+                    ⏮
+                </button>
+                <button id="btnPrev" class="glass-pill w-10 h-10 rounded-full flex items-center justify-center text-deepPlum font-bold text-sm" title="Previous Move">
+                    ◀
+                </button>
+                <button id="btnPlayPause" class="px-5 h-10 rounded-full bg-gradient-to-r from-velvetRose to-roseAccent text-white font-semibold text-xs flex items-center gap-1.5 shadow-md hover:shadow-glow transition-all hover:scale-105 active:scale-95" title="Auto-Play Review">
+                    <span id="playPauseIcon">▶</span>
+                    <span id="playPauseLabel">Replay</span>
+                </button>
+                <button id="btnNext" class="glass-pill w-10 h-10 rounded-full flex items-center justify-center text-deepPlum font-bold text-sm" title="Next Move">
+                    ▶
+                </button>
+                <button id="btnLast" class="glass-pill w-9 h-9 rounded-full flex items-center justify-center text-deepPlum font-bold text-xs" title="Latest Move">
+                    ⏭
+                </button>
+                <div class="h-5 w-[1px] bg-roseAccent/30 mx-0.5"></div>
+                <button id="btnFlip" class="glass-pill px-3.5 h-9 rounded-full flex items-center gap-1.5 text-xs font-semibold text-deepPlum" title="Flip Board Orientation">
+                    <span>⇅</span>
+                    <span class="hidden sm:inline">Flip</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- RIGHT: Luxury Chess Analytics Dashboard Panel -->
+        <aside class="lg:col-span-5 flex flex-col gap-4">
+
+            <!-- Card 1: Current Move Coach Commentary & Classification Badge -->
+            <div class="glass-panel rounded-[26px] p-5 relative overflow-hidden">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <!-- Dynamic Move Classification Icon Container -->
+                        <div id="coachBadgeIcon" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-pink-100 to-white border border-roseAccent/40 flex items-center justify-center shadow-sm shrink-0">
+                            <!-- Injected via JS -->
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span id="coachMoveSan" class="font-serif text-xl font-bold text-deepPlum">Starting Position</span>
+                                <span id="coachBadgePill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-pink-100 text-velvetRose border border-velvetRose/30">
+                                    Book Opening
+                                </span>
+                            </div>
+                            <p id="coachCommentary" class="text-xs sm:text-sm text-plumMuted mt-1 leading-relaxed">
+                                Ready for an enchanting game. Click any piece to play or step through the curated master review.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Engine Best Line Recommendation -->
+                <div class="mt-3.5 pt-3 border-t border-roseAccent/20 flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-1.5 text-plumMuted">
+                        <span class="text-roseGold">✦</span>
+                        <span>Engine Suggestion:</span>
+                        <strong id="engineBestMoveText" class="text-deepPlum font-semibold bg-white/80 px-2 py-0.5 rounded-md border border-roseGold/30">1. e4</strong>
+                    </div>
+                    <button id="toggleArrowsBtn" class="text-[11px] font-semibold text-velvetRose hover:underline">
+                        Hide Arrows
+                    </button>
+                </div>
+            </div>
+
+            <!-- Card 2: Accuracy Rings & Momentum Area Chart -->
+            <div class="glass-panel rounded-[26px] p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-serif text-xl font-bold text-deepPlum">Precision &amp; Momentum</h2>
+                    <span class="text-[11px] font-medium text-plumMuted bg-white/70 px-2.5 py-0.5 rounded-full border border-roseAccent/25">
+                        Étoile Depth 24
+                    </span>
+                </div>
+
+                <!-- Dual Circular Accuracy Progress Rings -->
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <!-- Pearl White Accuracy -->
+                    <div class="bg-white/65 rounded-2xl p-3 border border-roseGold/30 flex items-center gap-3">
+                        <div class="relative w-14 h-14 shrink-0">
+                            <svg class="w-14 h-14 -rotate-90" viewBox="0 0 60 60">
+                                <circle cx="30" cy="30" r="24" stroke="#FFEBF2" stroke-width="5.5" fill="none"/>
+                                <circle id="whiteAccRing" class="ring-progress" cx="30" cy="30" r="24" stroke="url(#whiteAccGrad)" stroke-width="5.5" stroke-linecap="round" fill="none" stroke-dasharray="150.8" stroke-dashoffset="12"/>
+                                <defs>
+                                    <linearGradient id="whiteAccGrad" x1="0" y1="0" x2="60" y2="60">
+                                        <stop offset="0%" stop-color="#D4A373"/>
+                                        <stop offset="100%" stop-color="#FF85A1"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center text-xs font-bold text-deepPlum" id="whiteAccText">94.8%</div>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-deepPlum">Pearl White</div>
+                            <div class="text-[11px] text-plumMuted">CAPS Score</div>
+                            <div class="text-[10px] font-semibold text-roseGold mt-0.5">✦ Couture Play</div>
+                        </div>
+                    </div>
+
+                    <!-- Velvet Rose (Black) Accuracy -->
+                    <div class="bg-white/65 rounded-2xl p-3 border border-roseAccent/30 flex items-center gap-3">
+                        <div class="relative w-14 h-14 shrink-0">
+                            <svg class="w-14 h-14 -rotate-90" viewBox="0 0 60 60">
+                                <circle cx="30" cy="30" r="24" stroke="#FFEBF2" stroke-width="5.5" fill="none"/>
+                                <circle id="blackAccRing" class="ring-progress" cx="30" cy="30" r="24" stroke="url(#blackAccGrad)" stroke-width="5.5" stroke-linecap="round" fill="none" stroke-dasharray="150.8" stroke-dashoffset="24"/>
+                                <defs>
+                                    <linearGradient id="blackAccGrad" x1="0" y1="0" x2="60" y2="60">
+                                        <stop offset="0%" stop-color="#FF85A1"/>
+                                        <stop offset="100%" stop-color="#9D4EDD"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center text-xs font-bold text-deepPlum" id="blackAccText">86.2%</div>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-deepPlum">Velvet Rose</div>
+                            <div class="text-[11px] text-plumMuted">CAPS Score</div>
+                            <div class="text-[10px] font-semibold text-velvetRose mt-0.5">♛ Sharp Tactics</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Curved Evaluation Area Graph -->
+                <div class="bg-white/70 rounded-2xl p-3 border border-roseAccent/25">
+                    <div class="flex items-center justify-between text-[11px] text-plumMuted mb-1.5 px-1">
+                        <span>Advantage Swing</span>
+                        <span class="text-[10px]">Click graph to jump to move</span>
+                    </div>
+                    <div class="relative w-full h-24">
+                        <svg id="evalGraphSvg" class="w-full h-full overflow-visible cursor-pointer" viewBox="0 0 400 100" preserveAspectRatio="none">
+                            <defs>
+                                <linearGradient id="areaPinkGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#FF85A1" stop-opacity="0.55"/>
+                                    <stop offset="50%" stop-color="#FFB3C6" stop-opacity="0.22"/>
+                                    <stop offset="100%" stop-color="#FFF9FB" stop-opacity="0.05"/>
+                                </linearGradient>
+                            </defs>
+                            <!-- Zero Equilibrium Line -->
+                            <line x1="0" y1="50" x2="400" y2="50" stroke="#D4A373" stroke-width="1" stroke-dasharray="4 4" opacity="0.65"/>
+                            <!-- Area & Line Paths -->
+                            <path id="evalAreaPath" d="M 0 50 L 400 50 L 400 100 L 0 100 Z" fill="url(#areaPinkGrad)"/>
+                            <path id="evalLinePath" d="M 0 50 L 400 50" fill="none" stroke="#FF85A1" stroke-width="2.5" stroke-linecap="round"/>
+                            <!-- Active Move Scrubber Marker -->
+                            <line id="graphCursorLine" x1="0" y1="0" x2="0" y2="100" stroke="#D4A373" stroke-width="1.5"/>
+                            <circle id="graphCursorDot" cx="0" cy="50" r="4.5" fill="#FF85A1" stroke="#FFFFFF" stroke-width="2"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Classification Summary Pills & Interactive Move History -->
+            <div class="glass-panel rounded-[26px] p-5 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-serif text-xl font-bold text-deepPlum">Move Atelier &amp; PGN</h2>
+                    <button id="copyPgnBtn" class="glass-pill text-[11px] font-semibold px-3 py-1 rounded-full text-deepPlum flex items-center gap-1">
+                        <span>📋</span> Copy PGN
+                    </button>
+                </div>
+
+                <!-- Mini Classification Tally Bar -->
+                <div id="classificationTally" class="grid grid-cols-5 gap-1.5 mb-3 text-center">
+                    <div class="bg-white/75 rounded-xl py-1.5 px-1 border border-pink-200">
+                        <div class="text-xs font-bold text-velvetRose" id="countBrilliant">0</div>
+                        <div class="text-[9px] font-semibold text-plumMuted">💎 Brilliant</div>
+                    </div>
+                    <div class="bg-white/75 rounded-xl py-1.5 px-1 border border-amber-200">
+                        <div class="text-xs font-bold text-roseGold" id="countGreat">0</div>
+                        <div class="text-[9px] font-semibold text-plumMuted">⭐ Great</div>
+                    </div>
+                    <div class="bg-white/75 rounded-xl py-1.5 px-1 border border-rose-200">
+                        <div class="text-xs font-bold text-roseAccent" id="countBest">0</div>
+                        <div class="text-[9px] font-semibold text-plumMuted">👑 Best</div>
+                    </div>
+                    <div class="bg-white/75 rounded-xl py-1.5 px-1 border border-orange-200">
+                        <div class="text-xs font-bold text-amber-600" id="countMistake">0</div>
+                        <div class="text-[9px] font-semibold text-plumMuted">🌸 Mistake</div>
+                    </div>
+                    <div class="bg-white/75 rounded-xl py-1.5 px-1 border border-purple-200">
+                        <div class="text-xs font-bold text-purple-500" id="countBlunder">0</div>
+                        <div class="text-[9px] font-semibold text-plumMuted">🫧 Blunder</div>
+                    </div>
+                </div>
+
+                <!-- Scrollable Pill Move History List -->
+                <div id="moveHistoryList" class="h-44 overflow-y-auto pr-1 space-y-1.5 text-xs">
+                    <!-- Rows of move pairs injected dynamically -->
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- Floating Toast Notification (Replaces alert) -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="glass-panel px-4 py-2.5 rounded-full shadow-glow flex items-center gap-2 text-xs font-semibold text-deepPlum border border-velvetRose/50">
+            <span>✨</span>
+            <span id="toastMessage">Copied PGN to clipboard!</span>
+        </div>
     </div>
-  </div>
 
-  <!-- نافذة ترقية البيدق -->
-  <div class="promo-modal" id="promo-modal">
-    <div class="promo-box">
-      <div>اختر قطعة الترقية</div>
-      <div class="promo-options" id="promo-options"></div>
+    <!-- Pawn Promotion Modal (Coquette Style) -->
+    <div id="promotionModal" class="hidden fixed inset-0 z-50 bg-deepPlum/25 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl p-6 max-w-xs w-full text-center border-2 border-roseGold/50 shadow-luxury">
+            <h3 class="font-serif text-xl font-bold text-deepPlum mb-1">Royal Promotion</h3>
+            <p class="text-xs text-plumMuted mb-4">Choose your piece's couture ascension</p>
+            <div id="promotionChoices" class="grid grid-cols-4 gap-2.5"></div>
+        </div>
     </div>
-  </div>
 
-<script>
-  const game = new Chess();
-  const boardEl = document.getElementById('board');
-  const arrowLayer = document.getElementById('arrow-layer');
-  let selectedSquare = null;
-  let legalTargets = [];
-  let flipped = false;
-  let showBestArrow = true;
-  let pendingPromotion = null;
-  let bestMoveUci = null;
+    <script>
+        /**
+         * ============================================================================
+         * ÉTOILE CHESS — LUXURY COQUETTE CHESS ANALYTICS ENGINE & UI
+         * ============================================================================
+         */
 
-  // روابط صور قطع الشطرنج القياسية (Cburnett SVG)
-  const PIECE_IMAGES = {
-    wP: 'https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg',
-    wN: 'https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg',
-    wB: 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg',
-    wR: 'https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg',
-    wQ: 'https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg',
-    wK: 'https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg',
-    bP: 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Chess_pdt45.svg',
-    bN: 'https://upload.wikimedia.org/wikipedia/commons/e/ef/Chess_ndt45.svg',
-    bB: 'https://upload.wikimedia.org/wikipedia/commons/9/98/Chess_bdt45.svg',
-    bR: 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Chess_rdt45.svg',
-    bQ: 'https://upload.wikimedia.org/wikipedia/commons/4/47/Chess_qdt45.svg',
-    bK: 'https://upload.wikimedia.org/wikipedia/commons/f/f0/Chess_kdt45.svg'
-  };
+        // --- 1. BESPOKE CUTE & LUXURY SVG CHESS PIECES ---
+        // Porcelain White ('w') vs. Metallic Rose-Pink & Gold ('b')
+        const PIECE_SVGS = {
+            // PAWN: Round pearl head, dainty collar bow, fluted porcelain/rose base
+            wp: `<svg viewBox="0 0 45 45" class="w-full h-full drop-shadow-[0_4px_5px_rgba(45,30,47,0.18)]">
+                <defs>
+                    <radialGradient id="wpGrad" cx="35%" cy="30%" r="70%">
+                        <stop offset="0%" stop-color="#FFFFFF"/>
+                        <stop offset="70%" stop-color="#FFF5F8"/>
+                        <stop offset="100%" stop-color="#F5DCE4"/>
+                    </radialGradient>
+                </defs>
+                <path d="M12 37.5H33C33 34.5 29.5 33 28 32.5C27 28 25.5 24 25 21.5H20C19.5 24 18 28 17 32.5C15.5 33 12 34.5 12 37.5Z" fill="url(#wpGrad)" stroke="#D4A373" stroke-width="1.6" stroke-linejoin="round"/>
+                <rect x="10.5" y="37.5" width="24" height="3" rx="1.5" fill="#FFF9FB" stroke="#D4A373" stroke-width="1.5"/>
+                <path d="M17.5 21.5C17.5 20.2 19.5 19.5 22.5 19.5C25.5 19.5 27.5 20.2 27.5 21.5" fill="#FFEBF2" stroke="#D4A373" stroke-width="1.4" stroke-linecap="round"/>
+                <circle cx="22.5" cy="14" r="5.5" fill="url(#wpGrad)" stroke="#D4A373" stroke-width="1.6"/>
+                <circle cx="20.8" cy="12.2" r="1.3" fill="#FFFFFF"/>
+            </svg>`,
+            bp: `<svg viewBox="0 0 45 45" class="w-full h-full drop-shadow-[0_4px_6px_rgba(180,70,105,0.28)]">
+                <defs>
+                    <radialGradient id="bpGrad" cx="35%" cy="30%" r="70%">
+                        <stop offset="0%" stop-color="#FFB3C6"/>
+                        <stop offset="65%" stop-color="#FF7597"/>
+                        <stop offset="100%" stop-color="#D95377"/>
+                    </radialGradient>
+                </defs>
+                <path d="M12 37.5H33C33 34.5 29.5 33 28 32.5C27 28 25.5 24 25 21.5H20C19.5 24 18 28 17 32.5C15.5 33 12 34.5 12 37.5Z" fill="url(#bpGrad)" stroke="#8A3B52" stroke-width="1.5" stroke-linejoin="round"/>
+                <rect x="10.5" y="37.5" width="24" height="3" rx="1.5" fill="#F29CB3" stroke="#8A3B52" stroke-width="1.5"/>
+                <path d="M17.5 21.5C17.5 20.2 19.5 19.5 22.5 19.5C25.5 19.5 27.5 20.2 27.5 21.5" fill="#FFE5EC" stroke="#8A3B52" stroke-width="1.3" stroke-linecap="round"/>
+                <circle cx="22.5" cy="14" r="5.5" fill="url(#bpGrad)" stroke="#8A3B52" stroke-width="1.5"/>
+                <circle cx="20.8" cy="12.2" r="1.4" fill="#FFE5EC" opacity="0.85"/>
+            </svg>`,
 
-  // تشغيل Stockfish عبر Web Worker من CDN
-  let stockfish = null;
-  let pvLines = {};
+            // ROOK: Boutique castle tower with heart cutout & gold trim
+            wr: `<svg viewBox="0 0 45 45" class="w-full h-full drop-shadow-[0_4px_5px_rgba(45,30,47,0.18)]">
+                <path d="M11 38H34V35H11V38ZM14 35L15.5 29.5H29.5L31 35H14ZM16.5 29.5V17.5H28.5V29.5H16.5Z" fill="url(#wpGrad)" stroke="#D4A373" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M13.5 17.5V11.5H17.5V14H20.5V11.5H24.5V14H27.5V11.5H31.5V17.5H13.5Z" fill="#FFF9FB" stroke="#D4A373" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M22.5 25.5C22.5 25.5 19.5 23.5 19.5 21.7C19.5 20.7 20.3 20 21.2 20C21.8 20 22.3 20.3 22.5 20.8C22.7 20.3 23.2 20 23.8 20C24.7 20 25.5 20.7 25.5 21.7C25.5 23.5 22.5 25.5 22.5 25.5Z" fill="#FF85A1"/>
+            </svg>`,
+            br: `<svg viewBox="0 0 45 45" class="w-full h-full drop-shadow-[0_4px_6px_rgba(180,70,105,0.28)]">
+                <path d="M11 38H34V35H11V38ZM14 35L15.5 29.5H29.5L31 35H14ZM16.5 29.5V17.5H28.5V29.5H16.5Z" fill="url(#bpGrad)" stroke="#8A3B52" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M13.5 17.5V11.5H17.5V14H20.5V11.5H24.5V14H27.5V11.5H31.5V17.5H13.5Z" fill="#FF94B2" stroke="#8A3B52" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M22.5 25.5C22.5 25.5 19.5 23.5 19.5 21.7C19.5 20.7 20.3 20 21.2 20C21.8 20 22.3 20.3 22.5 20.8C22.7 20.3 23.2 20 23.8 20C24.7 20 25.5 20.7 25.5 21.7C25.5 23.5 22.5 25.5 22.5 25.5Z" fill="#FFF9FB"/>
+            </svg>`,
 
-  async function initStockfish() {
-    try {
-      const res = await fetch('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js');
-      const code = await res.text();
-      const blob = new Blob([code], { type: 'application/javascript' });
-      stockfish = new Worker(URL.createObjectURL(blob));
+            // KNIGHT: Adorable sculpted unicorn-pony silhouette with flowing mane & cute ear
+            wn: `<svg viewBox="0 0 45 45" class="w-full h-full drop-shadow-[0_4px_5px_rgba(45,30,47,0.18)]">
+                <path d="M11 38.5H34V35.5H11V38.5Z" fill="#FFF9FB" stroke="#D4A373" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M14.5 35.5C14.5 30 16.5 25.5 20 23.5C17.5 23 14.5 22.5 13 20.5C11.8 18.8 13.5 16 16.5 14.5C17.5 12 18.2 9.5 19.5 8.5C20.2 10 20.5 11.5 20.5 12.5C24.5 12 29.5 14.5 30.5 21.5C31.2 26.5 29.5 31.5 30.5 35.5H14.5Z" fill="url(#wpGrad)" stroke="#D4A373" stroke-width="1.6" stroke-linejoin="round"/>
+                <circle cx="17.8" cy="16.5" r="1.2" fill="#2D1E2F"/>
+                <circle cx="17.4" cy="16.1" r="0.4" fill="#FFFFFF"/>
+                <path d="M25.5 14.5C27.5 16.5 28.5 20.5 28 24.5" stroke="#FF85A1" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>`,
+            bn: `<svg viewBox="0 0 45 45" class="w-full h-full drop-shadow-[0_4px_6px_rgba(180,70,105,0.28)]">
+                <path d="M11 38.5H34V35.5H11V38.5Z" fill="#F29CB3" stroke="#8A3B52" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M14.5 35.5C14.5 30 16.5 25.5 20 23.5C17.5 23 14.5 22.5 13 20.5C11.8 18.8 13.5 16 16.5 14.5C17.5 12 18.2 9.5 19.5 8.5C20.2 10 20.5 11.5 20.5 12.5C24.5 12 29.5 14.5 30.5 21.5C31.2 26.5 29.5 31.5 30.5 35.5H14.5Z" fill="url(#bpGrad)" stroke="#8A3B52" stroke-width="1.5" stroke-linejoin="round"/>
+                <circle cx="17.8" cy="16.5" r="1.2" fill="#FFF9FB"/>
+                <path d="M25.5 14.5C27.5 16.5 28.5 20.5 28 24.5" stroke="#FFE5EC" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>`,
 
-      stockfish.onmessage = (e) => handleEngineMessage(e.data);
-      stockfish.postMessage('uci');
-      stockfish.postMessage('setoption name MultiPV value 3');
-      stockfish.postMessage('isready');
-      analyzePosition();
-    } catch (err) {
-      document.getElementById('engine-depth').textContent = 'تعذر تحميل المحرك';
-      document.getElementById('engine-lines').innerHTML =
-        '<div class="engine-line">تأكد من الاتصال بالإنترنت لتحميل Stockfish.</div>';
-    }
-  }
+            // BISHOP: Elegant mitre with pearl finial & rose-gold ribbon
+            wb: `<svg viewBox="0 0 45 45" class="w-full h-full drop-shadow-[0_4px_5px_rgba(45,30,47,0.18)]">
+                <rect x="11" y="36.5" width="23" height="3" rx="1.5" fill="#FFF9FB" stroke="#D4A373" stroke-width="1.5"/>
+                <path d="M15 36.5C15.5 33.5 17 31.5 18 30.5H27C28 31.5 29.5 33.5 30 36.5H15Z" fill="url(#wpGrad)" stroke="#D4A373" stroke-width="1.5"/>
+                <path d="M18 30.5C15.5 26.5 16 19 22.5 12.5C29 19 29.5 26.5 27 30.5H18Z" fill="url(#wpGrad)" stroke="#D4A373" stroke-width="1.6" stroke-linejoin="round"/>
+                <circle cx="22.5" cy="9.5" r="2.3" fill="#FF85A1" stroke="#D4A373" stroke-width="1.2"/>
+                <path d="M22.5 18V24M19.8 21H25.2" stroke="#D4A373" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>`,
+            bb: `<svg viewBox="0 0 45 45" class="w-full h-full drop-shadow-[0_4px_6px_rgba(180,70,105,0.28)]">
+                <rect x="11" y="36.5" width="23" height="3" rx="1.5" fill="#F29CB3" stroke="#8A3B52" stroke-width="1.5"/>
+                <path d="M15 36.5C15.5 33.5 17 31.5 18 30.5H27C28 31.5 29.5 33.5 30 36.5H15Z" fill="url(#bpGrad)" stroke="#8A3B52" stroke-width="1.5"/>
+                <path d="M18 30.5C15.5 26.5 16 19 22.5 12.5C29 19 29.5 26.5 27 30.5H18Z" fill="url(#bpGrad)" stroke="#8A3B52" stroke-width="1.5" stroke-linejoin="round"/>
+                <circle cx="22.5" cy="9.5" r="2.3" fill="#FFF9FB" stroke="#8A3B52" stroke-width="1.2"/>
+                <path d="M22.5 18V24M19.8 21H25.2" stroke="#FFF9FB" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>`,
 
-  function analyzePosition() {
-    if (!stockfish) return;
-    pvLines = {};
-    bestMoveUci = null;
-    drawBestArrow(null);
+            // QUEEN: Delicate tiara coronet with pearl tips & jewel heart
+            wq: `<svg viewBox="0 0 45 45" class="w-full h-full drop-shadow-[0_4px_5px_rgba(45,30,47,0.18)]">
+                <rect x="11" y="36.5" width="23" height="3" rx="1.5" fill="#FFF9FB" stroke="#D4A373" stroke-width="1.5"/>
+                <path d="M14.5 36.5L11.5 17.5L17.5 23.5L22.5 14.5L27.5 23.5L33.5 17.5L30.5 36.5H14.5Z" fill="url(#wpGrad)" stroke="#D4A373" stroke-width="1.6" stroke-linejoin="round"/>
+                <circle cx="11.5" cy="15.5" r="2" fill="#FF85A1" stroke="#D4A373" stroke-width="1.1"/>
+                <circle cx="22.5" cy="12.2" r="2.3" fill="#FF85A1" stroke="#D4A373" stroke-width="1.1"/>
+                <circle cx="33.5" cy="15.5" r="2" fill="#FF85A1" stroke="#D4A373" stroke-width="1.1"/>
+                <circle cx="22.5" cy="29.5" r="2" fill="#FF85A1"/>
+            </svg>`,
+            bq: `<svg viewBox="0 0 45 45" class="w-full h-full drop-shadow-[0_4px_6px_rgba(180,70,105,0.28)]">
+                <rect x="11" y="36.5" width="23" height="3" rx="1.5" fill="#F29CB3" stroke="#8A3B52" stroke-width="1.5"/>
+                <path d="M14.5 36.5L11.5 17.5L17.5 23.5L22.5 14.5L27.5 23.5L33.5 17.5L30.5 36.5H14.5Z" fill="url(#bpGrad)" stroke="#8A3B52" stroke-width="1.5" stroke-linejoin="round"/>
+                <circle cx="11.5" cy="15.5" r="2" fill="#FFF9FB" stroke="#8A3B52" stroke-width="1.1"/>
+                <circle cx="22.5" cy="12.2" r="2.3" fill="#FFF9FB" stroke="#8A3B52" stroke-width="1.1"/>
+                <circle cx="33.5" cy="15.5" r="2" fill="#FFF9FB" stroke="#8A3B52" stroke-width="1.1"/>
+                <circle cx="22.5" cy="29.5" r="2" fill="#FFF9FB"/>
+            </svg>`,
 
-    if (game.game_over()) {
-      document.getElementById('engine-depth').textContent = 'انتهت المباراة';
-      return;
-    }
+            // KING: Sovereign crown with royal cross-star finial & velvet sash
+            wk: `<svg viewBox="0 0 45 45" class="w-full h-full drop-shadow-[0_4px_5px_rgba(45,30,47,0.18)]">
+                <rect x="11" y="36.5" width="23" height="3" rx="1.5" fill="#FFF9FB" stroke="#D4A373" stroke-width="1.5"/>
+                <path d="M22.5 6.5V12.5M19.8 9.2H25.2" stroke="#D4A373" stroke-width="2" stroke-linecap="round"/>
+                <path d="M14 36.5C12.5 28 13.5 19.5 22.5 19.5C31.5 19.5 32.5 28 31 36.5H14Z" fill="url(#wpGrad)" stroke="#D4A373" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M17.5 20.5C17.5 16.5 19.5 13.5 22.5 13.5C25.5 13.5 27.5 16.5 27.5 20.5" fill="#FFEBF2" stroke="#D4A373" stroke-width="1.5"/>
+                <path d="M22.5 24.5L23.8 27.2L26.8 27.6L24.6 29.7L25.1 32.6L22.5 31.2L19.9 32.6L20.4 29.7L18.2 27.6L21.2 27.2L22.5 24.5Z" fill="#FF85A1"/>
+            </svg>`,
+            bk: `<svg viewBox="0 0 45 45" class="w-full h-full drop-shadow-[0_4px_6px_rgba(180,70,105,0.28)]">
+                <rect x="11" y="36.5" width="23" height="3" rx="1.5" fill="#F29CB3" stroke="#8A3B52" stroke-width="1.5"/>
+                <path d="M22.5 6.5V12.5M19.8 9.2H25.2" stroke="#8A3B52" stroke-width="2" stroke-linecap="round"/>
+                <path d="M14 36.5C12.5 28 13.5 19.5 22.5 19.5C31.5 19.5 32.5 28 31 36.5H14Z" fill="url(#bpGrad)" stroke="#8A3B52" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M17.5 20.5C17.5 16.5 19.5 13.5 22.5 13.5C25.5 13.5 27.5 16.5 27.5 20.5" fill="#FFD6E0" stroke="#8A3B52" stroke-width="1.5"/>
+                <path d="M22.5 24.5L23.8 27.2L26.8 27.6L24.6 29.7L25.1 32.6L22.5 31.2L19.9 32.6L20.4 29.7L18.2 27.6L21.2 27.2L22.5 24.5Z" fill="#FFF9FB"/>
+            </svg>`
+        };
 
-    stockfish.postMessage('stop');
-    stockfish.postMessage('position fen ' + game.fen());
-    const depth = document.getElementById('ai-level').value;
-    stockfish.postMessage('go depth ' + depth);
-  }
+        // --- 2. MOVE CLASSIFICATION BADGE DEFINITIONS ---
+        const CLASSIFICATIONS = {
+            brilliant: {
+                label: 'Brilliant !!',
+                pillClass: 'bg-pink-100 text-velvetRose border-velvetRose/40',
+                shortBadge: '!!',
+                badgeBg: 'bg-gradient-to-br from-velvetRose to-pink-400 text-white',
+                iconSvg: `<svg class="w-7 h-7" viewBox="0 0 32 32" fill="none">
+                    <path d="M16 4L26 13L16 28L6 13L16 4Z" fill="#FF85A1" stroke="#D4A373" stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="M6 13H26M16 4L11 13L16 28L21 13L16 4Z" stroke="#FFF9FB" stroke-width="1.2"/>
+                    <circle cx="25" cy="6" r="1.5" fill="#D4A373"/>
+                </svg>`
+            },
+            great: {
+                label: 'Great Move !',
+                pillClass: 'bg-amber-50 text-roseGold border-roseGold/40',
+                shortBadge: '!',
+                badgeBg: 'bg-gradient-to-br from-roseGold to-amber-300 text-white',
+                iconSvg: `<svg class="w-7 h-7" viewBox="0 0 32 32" fill="none">
+                    <path d="M16 4L19.5 11.5L27.5 12.5L21.5 18L23 26L16 22L9 26L10.5 18L4.5 12.5L12.5 11.5L16 4Z" fill="#F6BD60" stroke="#D4A373" stroke-width="1.4" stroke-linejoin="round"/>
+                </svg>`
+            },
+            best: {
+                label: 'Best Move',
+                pillClass: 'bg-rose-50 text-roseAccent border-roseAccent/40',
+                shortBadge: '★',
+                badgeBg: 'bg-gradient-to-br from-roseAccent to-pink-300 text-white',
+                iconSvg: `<svg class="w-7 h-7" viewBox="0 0 32 32" fill="none">
+                    <path d="M7 22L5 11L12 15L16 8L20 15L27 11L25 22H7Z" fill="#E08E9B" stroke="#D4A373" stroke-width="1.4" stroke-linejoin="round"/>
+                    <path d="M16 19C16 19 13.5 17.3 13.5 15.8C13.5 15 14.1 14.4 14.9 14.4C15.4 14.4 15.8 14.7 16 15.1C16.2 14.7 16.6 14.4 17.1 14.4C17.9 14.4 18.5 15 18.5 15.8C18.5 17.3 16 19 16 19Z" fill="#FFF9FB"/>
+                </svg>`
+            },
+            book: {
+                label: 'Book Theory',
+                pillClass: 'bg-pink-50 text-plumMuted border-roseAccent/25',
+                shortBadge: '📖',
+                badgeBg: 'bg-white text-plumMuted border border-roseAccent/30',
+                iconSvg: `<svg class="w-7 h-7" viewBox="0 0 32 32" fill="none">
+                    <path d="M7 8C11 8 15 9.5 16 11C17 9.5 21 8 25 8V23C21 23 17 24.5 16 26C15 24.5 11 23 7 23V8Z" fill="#FFEBF2" stroke="#D4A373" stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="M16 11V26" stroke="#D4A373" stroke-width="1.5"/>
+                </svg>`
+            },
+            mistake: {
+                label: 'Mistake ?',
+                pillClass: 'bg-orange-50 text-amber-700 border-amber-300/60',
+                shortBadge: '?',
+                badgeBg: 'bg-amber-200 text-amber-900',
+                iconSvg: `<svg class="w-7 h-7" viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="11" fill="#FDE68A" stroke="#F59E0B" stroke-width="1.5"/>
+                    <text x="16" y="21" text-anchor="middle" fill="#B45309" font-weight="bold" font-size="14">?</text>
+                </svg>`
+            },
+            blunder: {
+                label: 'Blunder ??',
+                pillClass: 'bg-purple-50 text-purple-700 border-purple-300/60',
+                shortBadge: '??',
+                badgeBg: 'bg-purple-200 text-purple-900',
+                iconSvg: `<svg class="w-7 h-7" viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="11" fill="#E9D5FF" stroke="#A855F7" stroke-width="1.5"/>
+                    <text x="16" y="21" text-anchor="middle" fill="#6B21A8" font-weight="bold" font-size="12">??</text>
+                </svg>`
+            }
+        };
 
-  function handleEngineMessage(line) {
-    if (typeof line !== 'string') return;
+        // --- 3. CURATED SHOWCASE GAMES WITH RICH ANALYTICS ---
+        const PRESET_GAMES = {
+            immortal: {
+                white: 'Lady Aurelia (2820)',
+                black: 'Madame Rosé (2780)',
+                whiteAcc: '96.4%',
+                blackAcc: '84.1%',
+                moves: [
+                    { san: 'e4', eval: 0.3, cls: 'book', best: 'e4', comment: 'Opening with the classic King’s Pawn — poised, graceful, and claiming the center.' },
+                    { san: 'e5', eval: 0.2, cls: 'book', best: 'e5', comment: 'Symmetric reply, setting the stage for a romantic tactical duel.' },
+                    { san: 'Nf3', eval: 0.3, cls: 'book', best: 'Nf3', comment: 'Developing the pearl knight with tempo against the e5 pawn.' },
+                    { san: 'Nc6', eval: 0.3, cls: 'book', best: 'Nc6', comment: 'Defending cleanly while preparing kingside development.' },
+                    { san: 'Bc4', eval: 0.2, cls: 'book', best: 'Bc4', comment: 'The Italian Game — aiming directly at the delicate f7 square.' },
+                    { san: 'Bc5', eval: 0.3, cls: 'book', best: 'Bc5', comment: 'Giuoco Piano! Both bishops command the central diagonals.' },
+                    { san: 'b4', eval: 0.1, cls: 'great', best: 'c3', comment: 'The Evans Gambit! Offering a wing pawn to accelerate central domination.' },
+                    { san: 'Bxb4', eval: 0.2, cls: 'best', best: 'Bxb4', comment: 'Accepting the gambit cleanly.' },
+                    { san: 'c3', eval: 0.4, cls: 'best', best: 'c3', comment: 'Gaining a crucial tempo on the bishop while preparing d4.' },
+                    { san: 'Ba5', eval: 0.5, cls: 'best', best: 'Ba5', comment: 'Retreating to safety while maintaining pressure along the a5-e1 diagonal.' },
+                    { san: 'd4', eval: 0.8, cls: 'best', best: 'd4', comment: 'Striking the center immediately before Black can castle.' },
+                    { san: 'exd4', eval: 0.9, cls: 'best', best: 'exd4', comment: 'Opening the e-file.' },
+                    { san: 'O-O', eval: 1.2, cls: 'great', best: 'O-O', comment: 'Tucking the Pearl King into safety and activating the f1 rook.' },
+                    { san: 'd6', eval: 1.5, cls: 'mistake', best: 'Nge7', comment: 'A slight hesitation — allowing White to build an unstoppable attack.' },
+                    { san: 'Qb3', eval: 2.4, cls: 'best', best: 'Qb3', comment: 'Forming a sparkling battery with the c4 bishop against f7.' },
+                    { san: 'Qe7', eval: 2.9, cls: 'mistake', best: 'Qd7', comment: 'Blocking the dark-squared bishop and cramping the king.' },
+                    { san: 'e5', eval: 4.5, cls: 'brilliant', best: 'e5', comment: 'Brilliant sacrifice!! Tearing open the center while Black’s king remains stranded.' },
+                    { san: 'dxe5', eval: 5.8, cls: 'blunder', best: 'Nxe5', comment: 'Opening the a3-f8 diagonal proves fatal!' },
+                    { san: 'Ba3', eval: 7.4, cls: 'great', best: 'Ba3', comment: 'Cutting off castling forever with a piercing diagonal pin.' },
+                    { san: 'Qf6', eval: 8.9, cls: 'best', best: 'Qf6', comment: 'Desperately trying to guard f7.' },
+                    { san: 'Re1', eval: 9.8, cls: 'best', best: 'Re1', comment: 'Bringing every single piece into the crescendo.' },
+                    { san: 'Nge7', eval: 12.0, cls: 'best', best: 'Nge7', comment: 'Preparing to castle, just one move too late.' },
+                    { san: 'Bxe7', eval: 15.0, cls: 'brilliant', best: 'Bxe7', comment: 'Brilliant deflection!! Removing the final defender of the royal palace.' },
+                    { san: 'Nxe7', eval: 18.0, cls: 'best', best: 'Nxe7', comment: 'Forced recapture.' },
+                    { san: 'Qb5+', eval: 22.0, cls: 'great', best: 'Qb5+', comment: 'A dazzling double-attack fork picking up the loose bishop on a5!' },
+                    { san: 'Nc6', eval: 25.0, cls: 'best', best: 'Nc6', comment: 'Interposing the knight.' },
+                    { san: 'Nxe5', eval: 30.0, cls: 'best', best: 'Nxe5', comment: 'Shattering the pin with overwhelming force.' },
+                    { san: 'O-O', eval: 40.0, cls: 'blunder', best: 'Bd7', comment: 'Castling directly into a sparkling tactical finish!' },
+                    { san: 'Nxc6', eval: 50.0, cls: 'best', best: 'Nxc6', comment: 'Eliminating the defender with total precision.' },
+                    { san: 'Bxc3', eval: 99.0, cls: 'blunder', best: 'bxc6', comment: 'Missing the looming back-rank and diagonal mate.' },
+                    { san: 'Ne7+', eval: 99.0, cls: 'brilliant', best: 'Ne7+', comment: 'Brilliant check!! Herding the king into the corner.' },
+                    { san: 'Kh8', eval: 99.0, cls: 'best', best: 'Kh8', comment: 'Only legal square.' },
+                    { san: 'Ng6+', eval: 99.0, cls: 'great', best: 'Ng6+', comment: 'Discovering the fatal battery!' },
+                    { san: 'hxg6', eval: 99.0, cls: 'best', best: 'hxg6', comment: 'Opening the h-file for the final flourish.' },
+                    { san: 'Qh5+', eval: 99.0, cls: 'brilliant', best: 'Qh5+', comment: 'A breathtaking Queen sacrifice to end the ballet in style!' }
+                ]
+            },
+            opera: {
+                white: 'Paul Morphy (2850)',
+                black: 'Duke Karl & Count Isouard',
+                whiteAcc: '98.2%',
+                blackAcc: '79.5%',
+                moves: [
+                    { san: 'e4', eval: 0.3, cls: 'book', best: 'e4', comment: 'A bold classical start in the Paris Opera box.' },
+                    { san: 'e5', eval: 0.2, cls: 'book', best: 'e5', comment: 'Standard open game reply.' },
+                    { san: 'Nf3', eval: 0.3, cls: 'book', best: 'Nf3', comment: 'Attacking e5 immediately.' },
+                    { san: 'd6', eval: 0.6, cls: 'book', best: 'Nc6', comment: 'The Philidor Defense — solid yet slightly passive.' },
+                    { san: 'd4', eval: 0.8, cls: 'best', best: 'd4', comment: 'Challenging the center at once.' },
+                    { san: 'Bg4', eval: 1.4, cls: 'mistake', best: 'exd4', comment: 'Pinning the knight early concedes the bishop pair.' },
+                    { san: 'dxe5', eval: 1.6, cls: 'best', best: 'dxe5', comment: 'Winning a clean central structure.' },
+                    { san: 'Bxf3', eval: 1.7, cls: 'best', best: 'Bxf3', comment: 'Giving up the bishop to avoid losing a pawn.' },
+                    { san: 'Qxf3', eval: 1.8, cls: 'best', best: 'Qxf3', comment: 'Developing the Queen with pressure on f7.' },
+                    { san: 'dxe5', eval: 1.9, cls: 'best', best: 'dxe5', comment: 'Restoring material equality.' },
+                    { san: 'Bc4', eval: 2.2, cls: 'best', best: 'Bc4', comment: 'Threatening mate on f7.' },
+                    { san: 'Nf6', eval: 2.5, cls: 'best', best: 'Nf6', comment: 'Blocking the mate threat.' },
+                    { san: 'Qb3', eval: 3.4, cls: 'great', best: 'Qb3', comment: 'Double attack on f7 and b7!' },
+                    { san: 'Qe7', eval: 3.8, cls: 'best', best: 'Qe7', comment: 'Defending f7 while leaving b7 unguarded.' },
+                    { san: 'Nc3', eval: 4.2, cls: 'great', best: 'Nc3', comment: 'Prioritizing rapid development over grabbing a mere pawn.' },
+                    { san: 'c6', eval: 4.5, cls: 'best', best: 'c6', comment: 'Guarding b7.' },
+                    { san: 'Bg5', eval: 5.0, cls: 'best', best: 'Bg5', comment: 'Every White piece is now poised for action.' },
+                    { san: 'b5', eval: 7.2, cls: 'blunder', best: 'Na6', comment: 'Attempting to drive away the bishop invites a masterpiece!' },
+                    { san: 'Nxb5', eval: 8.5, cls: 'brilliant', best: 'Nxb5', comment: 'Brilliant Knight sacrifice!! Tearing open the queenside.' },
+                    { san: 'cxb5', eval: 9.0, cls: 'best', best: 'cxb5', comment: 'Forced capture.' },
+                    { san: 'Bxb5+', eval: 10.5, cls: 'best', best: 'Bxb5+', comment: 'Checking with tempo and pinning the knight.' },
+                    { san: 'Nbd7', eval: 11.2, cls: 'best', best: 'Nbd7', comment: 'Blocking the check.' },
+                    { san: 'O-O-O', eval: 14.0, cls: 'great', best: 'O-O-O', comment: 'Castling queenside brings the rook directly onto the d-file.' },
+                    { san: 'Rd8', eval: 16.0, cls: 'best', best: 'Rd8', comment: 'Adding a defender to d7.' },
+                    { san: 'Rxd7', eval: 22.0, cls: 'brilliant', best: 'Rxd7', comment: 'Brilliant exchange sacrifice!! Eliminating the key defender.' },
+                    { san: 'Rxd7', eval: 24.0, cls: 'best', best: 'Rxd7', comment: 'Recapturing.' },
+                    { san: 'Rd1', eval: 30.0, cls: 'best', best: 'Rd1', comment: 'Replacing the fallen rook with the final reserve!' },
+                    { san: 'Qe6', eval: 50.0, cls: 'best', best: 'Qe6', comment: 'Unpinning the knight.' },
+                    { san: 'Bxd7+', eval: 70.0, cls: 'great', best: 'Bxd7+', comment: 'Clearing the path for the finale.' },
+                    { san: 'Nxd7', eval: 80.0, cls: 'best', best: 'Nxd7', comment: 'Forced.' },
+                    { san: 'Qb8+', eval: 99.0, cls: 'brilliant', best: 'Qb8+', comment: 'Brilliant Queen sacrifice!! Deflecting the knight from d7.' },
+                    { san: 'Nxb8', eval: 99.0, cls: 'best', best: 'Nxb8', comment: 'Forced capture.' },
+                    { san: 'Rd8#', eval: 99.0, cls: 'brilliant', best: 'Rd8#', comment: 'Checkmate!! An eternal Opera House symphony.' }
+                ]
+            },
+            queenGambit: {
+                white: 'Beth Harmon (2810)',
+                black: 'Vasily Borgov (2805)',
+                whiteAcc: '95.1%',
+                blackAcc: '91.8%',
+                moves: [
+                    { san: 'd4', eval: 0.3, cls: 'book', best: 'd4', comment: 'Commanding the dark squares with poise.' },
+                    { san: 'd5', eval: 0.2, cls: 'book', best: 'd5', comment: 'Classical Queen’s Pawn symmetry.' },
+                    { san: 'c4', eval: 0.3, cls: 'book', best: 'c4', comment: 'The Queen’s Gambit — offering the c-pawn for central supremacy.' },
+                    { san: 'e6', eval: 0.3, cls: 'book', best: 'e6', comment: 'Queen’s Gambit Declined.' },
+                    { san: 'Nc3', eval: 0.4, cls: 'book', best: 'Nc3', comment: 'Pressuring d5.' },
+                    { san: 'Nf6', eval: 0.3, cls: 'book', best: 'Nf6', comment: 'Developing naturally.' },
+                    { san: 'cxd5', eval: 0.4, cls: 'best', best: 'cxd5', comment: 'The Exchange Variation — clarifying the central tension.' },
+                    { san: 'exd5', eval: 0.4, cls: 'best', best: 'exd5', comment: 'Opening the c8 bishop.' },
+                    { san: 'Bg5', eval: 0.5, cls: 'best', best: 'Bg5', comment: 'Pinning the f6 knight.' },
+                    { san: 'Be7', eval: 0.4, cls: 'best', best: 'Be7', comment: 'Breaking the pin.' },
+                    { san: 'e3', eval: 0.5, cls: 'best', best: 'e3', comment: 'Solidifying the central chain.' },
+                    { san: 'O-O', eval: 0.4, cls: 'best', best: 'O-O', comment: 'Castling into safety.' },
+                    { san: 'Bd3', eval: 0.6, cls: 'best', best: 'Bd3', comment: 'Aiming gracefully at h7.' },
+                    { san: 'Nbd7', eval: 0.5, cls: 'best', best: 'Nbd7', comment: 'Preparing c6.' },
+                    { san: 'Qc2', eval: 0.7, cls: 'great', best: 'Qc2', comment: 'Creating the classic d3-c2 battery.' },
+                    { san: 'Re8', eval: 0.6, cls: 'best', best: 'Re8', comment: 'Reinforcing e5.' },
+                    { san: 'Nge2', eval: 0.8, cls: 'best', best: 'Nge2', comment: 'Preparing f3 and e4 expansion.' },
+                    { san: 'Nf8', eval: 0.7, cls: 'best', best: 'Nf8', comment: 'Maneuvering to g6.' },
+                    { san: 'O-O-O', eval: 1.3, cls: 'great', best: 'O-O-O', comment: 'Opposite-side castling ignites a thrilling kingside storm!' },
+                    { san: 'c6', eval: 1.5, cls: 'best', best: 'c6', comment: 'Fortifying d5.' },
+                    { san: 'h4', eval: 2.1, cls: 'brilliant', best: 'h4', comment: 'Brilliant pawn launch!! Opening lines directly against the Black king.' }
+                ]
+            }
+        };
 
-    if (line.startsWith('info depth')) {
-      const depthMatch = line.match(/depth (\d+)/);
-      const multipvMatch = line.match(/multipv (\d+)/);
-      const scoreCpMatch = line.match(/score cp (-?\d+)/);
-      const scoreMateMatch = line.match(/score mate (-?\d+)/);
-      const pvMatch = line.match(/ pv (.+)$/);
+        // --- 4. APPLICATION STATE ---
+        const game = new Chess();
+        let currentMode = 'immortal'; // 'immortal' | 'opera' | 'queenGambit' | 'freeplay'
+        let moveTimeline = [];        // Array of move objects with fen, san, eval, cls, best, comment, from, to
+        let currentPly = 0;           // 0 = start position, N = after Nth half-move
+        let selectedSquare = null;
+        let legalTargets = [];
+        let isFlipped = false;
+        let showArrows = true;
+        let soundEnabled = true;
+        let autoPlayTimer = null;
+        let pendingPromotion = null;
 
-      if (depthMatch && pvMatch) {
-        const depth = depthMatch[1];
-        const idx = multipvMatch ? multipvMatch[1] : '1';
-        const turnMultiplier = game.turn() === 'w' ? 1 : -1;
-
-        let scoreText = '0.0';
-        let whitePercent = 50;
-
-        if (scoreMateMatch) {
-          const mateIn = parseInt(scoreMateMatch[1], 10) * turnMultiplier;
-          scoreText = (mateIn > 0 ? '+M' : '-M') + Math.abs(mateIn);
-          whitePercent = mateIn > 0 ? 96 : 4;
-        } else if (scoreCpMatch) {
-          const cp = (parseInt(scoreCpMatch[1], 10) * turnMultiplier) / 100;
-          scoreText = (cp > 0 ? '+' : '') + cp.toFixed(1);
-          whitePercent = Math.max(5, Math.min(95, 50 + cp * 5));
+        // --- 5. SOUND ENGINE (TONE.JS DELICATE CRYSTAL CHIMES) ---
+        let synth = null;
+        function initAudio() {
+            if (!synth && window.Tone) {
+                synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.008, decay: 0.25, sustain: 0.05, release: 0.8 }
+                }).toDestination();
+                synth.volume.value = -10;
+            }
         }
 
-        pvLines[idx] = { scoreText, pv: pvMatch[1], whitePercent };
-        document.getElementById('engine-depth').textContent = `العمق: ${depth}`;
-
-        if (idx === '1') {
-          document.getElementById('eval-text').textContent = scoreText;
-          document.getElementById('eval-fill').style.height = whitePercent + '%';
-          bestMoveUci = pvMatch[1].split(' ')[0];
-          drawBestArrow(bestMoveUci);
+        function playChime(type = 'move') {
+            if (!soundEnabled || !window.Tone) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                initAudio();
+                const now = Tone.now();
+                if (type === 'move') {
+                    synth.triggerAttackRelease('E5', '16n', now);
+                } else if (type === 'capture') {
+                    synth.triggerAttackRelease(['G5', 'B5'], '16n', now);
+                } else if (type === 'brilliant') {
+                    synth.triggerAttackRelease(['C6', 'E6', 'G6', 'B6'], '8n', now);
+                } else if (type === 'check') {
+                    synth.triggerAttackRelease(['A5', 'D#6'], '8n', now);
+                }
+            } catch (e) {
+                // Ignore audio context autoplay restrictions until user interacts
+            }
         }
 
-        renderEngineLines();
-      }
-    }
+        // --- 6. SPARKLING PARTICLE EFFECTS ---
+        function spawnSparkles(squareName, count = 10) {
+            const layer = document.getElementById('particlesLayer');
+            const coords = squareToPercent(squareName);
+            const symbols = ['✦', '♡', '✧', '⋆'];
 
-    if (line.startsWith('bestmove')) {
-      const moveUci = line.split(' ')[1];
-      const mode = document.getElementById('game-mode').value;
-      const isAiTurn =
-        (mode === 'ai-black' && game.turn() === 'b') ||
-        (mode === 'ai-white' && game.turn() === 'w');
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('span');
+                el.className = 'sparkle-particle text-velvetRose font-bold select-none';
+                el.textContent = symbols[i % symbols.length];
+                el.style.fontSize = `${10 + Math.random() * 9}px`;
+                el.style.left = `${coords.x}%`;
+                el.style.top = `${coords.y}%`;
 
-      if (isAiTurn && moveUci && moveUci !== '(none)') {
-        setTimeout(() => {
-          game.move({
-            from: moveUci.slice(0, 2),
-            to: moveUci.slice(2, 4),
-            promotion: moveUci[4] || 'q'
-          });
-          updateAll();
-        }, 250);
-      }
-    }
-  }
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+                const dist = 24 + Math.random() * 34;
+                el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                el.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
 
-  function renderEngineLines() {
-    const container = document.getElementById('engine-lines');
-    const keys = Object.keys(pvLines).sort();
-    if (!keys.length) return;
-    container.innerHTML = keys.map(k => {
-      const item = pvLines[k];
-      return `<div class="engine-line"><span class="score-pill">${item.scoreText}</span>${item.pv}</div>`;
-    }).join('');
-  }
-
-  function drawBestArrow(uci) {
-    arrowLayer.innerHTML = '';
-    if (!uci || !showBestArrow || uci.length < 4) return;
-
-    const from = squareToCoords(uci.slice(0, 2));
-    const to = squareToCoords(uci.slice(2, 4));
-
-    arrowLayer.innerHTML = `
-      <defs>
-        <marker id="arrowhead" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto">
-          <polygon points="0 0, 4 2, 0 4" fill="rgba(255, 30, 30, 0.88)" />
-        </marker>
-      </defs>
-      <line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}"
-            stroke="rgba(255, 30, 30, 0.88)" stroke-width="14"
-            stroke-linecap="round" marker-end="url(#arrowhead)" />
-    `;
-  }
-
-  function squareToCoords(sq) {
-    const files = 'abcdefgh';
-    let col = files.indexOf(sq[0]);
-    let row = 8 - parseInt(sq[1], 10);
-    if (flipped) { col = 7 - col; row = 7 - row; }
-    return { x: col * 100 + 50, y: row * 100 + 50 };
-  }
-
-  function renderBoard() {
-    boardEl.innerHTML = '';
-    const board = game.board();
-    const history = game.history({ verbose: true });
-    const lastMove = history[history.length - 1];
-    const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const row = flipped ? 7 - r : r;
-        const col = flipped ? 7 - c : c;
-        const sqName = files[col] + (8 - row);
-        const piece = board[row][col];
-
-        const sqDiv = document.createElement('div');
-        sqDiv.className = 'square ' + ((row + col) % 2 === 0 ? 'light' : 'dark');
-
-        if (selectedSquare === sqName) sqDiv.classList.add('selected');
-        if (lastMove && (lastMove.from === sqName || lastMove.to === sqName)) {
-          sqDiv.classList.add('last-move');
-        }
-        if (piece && piece.type === 'k' && piece.color === game.turn() && game.in_check()) {
-          sqDiv.classList.add('in-check');
+                layer.appendChild(el);
+                setTimeout(() => el.remove(), 920);
+            }
         }
 
-        if (c === 0) {
-          const rankSpan = document.createElement('span');
-          rankSpan.className = 'coord coord-rank';
-          rankSpan.textContent = 8 - row;
-          sqDiv.appendChild(rankSpan);
-        }
-        if (r === 7) {
-          const fileSpan = document.createElement('span');
-          fileSpan.className = 'coord coord-file';
-          fileSpan.textContent = files[col];
-          sqDiv.appendChild(fileSpan);
+        function squareToPercent(sq) {
+            const file = sq.charCodeAt(0) - 97; // 0..7
+            const rank = 8 - parseInt(sq[1], 10); // 0..7 (top to bottom)
+            const col = isFlipped ? 7 - file : file;
+            const row = isFlipped ? 7 - rank : rank;
+            return {
+                x: (col + 0.5) * 12.5,
+                y: (row + 0.5) * 12.5
+            };
         }
 
-        if (piece) {
-          const img = document.createElement('img');
-          img.src = PIECE_IMAGES[piece.color + piece.type.toUpperCase()];
-          img.className = 'piece';
-          sqDiv.appendChild(img);
+        // --- 7. HEURISTIC CHESS ENGINE FOR FREE-PLAY & LIVE EVALUATION ---
+        const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+
+        function evaluateBoardPawns(chessInstance) {
+            if (chessInstance.in_checkmate()) {
+                return chessInstance.turn() === 'w' ? -99.0 : 99.0;
+            }
+            if (chessInstance.in_draw()) return 0.0;
+
+            const board = chessInstance.board();
+            let score = 0;
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = board[r][c];
+                    if (!p) continue;
+                    let val = PIECE_VALUES[p.type] || 0;
+                    // Subtle positional center bonus
+                    const centerDist = Math.abs(3.5 - r) + Math.abs(3.5 - c);
+                    val += (7 - centerDist) * 4;
+                    score += p.color === 'w' ? val : -val;
+                }
+            }
+            return Math.round((score / 100) * 10) / 10;
         }
 
-        const targetMove = legalTargets.find(m => m.to === sqName);
-        if (targetMove) {
-          const dot = document.createElement('div');
-          dot.className = targetMove.captured ? 'hint-capture' : 'hint-dot';
-          sqDiv.appendChild(dot);
+        function findBestEngineMove(chessInstance) {
+            const moves = chessInstance.moves({ verbose: true });
+            if (moves.length === 0) return null;
+
+            const isWhite = chessInstance.turn() === 'w';
+            let bestMove = moves[0];
+            let bestScore = isWhite ? -9999 : 9999;
+
+            for (const m of moves) {
+                chessInstance.move(m);
+                let sc = evaluateBoardPawns(chessInstance);
+                // Add slight tactical bonus for checks & captures
+                if (chessInstance.in_check()) sc += isWhite ? 0.45 : -0.45;
+                if (m.captured) sc += isWhite ? 0.3 : -0.3;
+                chessInstance.undo();
+
+                if (isWhite ? sc > bestScore : sc < bestScore) {
+                    bestScore = sc;
+                    bestMove = m;
+                }
+            }
+            return { move: bestMove, evalAfter: bestScore };
         }
 
-        sqDiv.onclick = () => onSquareClick(sqName);
-        boardEl.appendChild(sqDiv);
-      }
-    }
-  }
+        // --- 8. LOAD PRESET OR INITIALIZE GAME ---
+        function loadPresetGame(presetKey) {
+            stopAutoPlay();
+            currentMode = presetKey;
+            game.reset();
+            selectedSquare = null;
+            legalTargets = [];
+            moveTimeline = [{
+                fen: game.fen(),
+                san: 'Start',
+                eval: 0.2,
+                cls: 'book',
+                best: 'e4',
+                bestFrom: 'e2',
+                bestTo: 'e4',
+                comment: 'Starting position. Step through the curated moves or click any piece on the board to play your own variation!',
+                from: null,
+                to: null
+            }];
 
-  function onSquareClick(sqName) {
-    if (game.game_over()) return;
+            if (presetKey === 'freeplay') {
+                document.getElementById('topPlayerName').textContent = 'Étoile AI (2650)';
+                document.getElementById('bottomPlayerName').textContent = 'You — Pearl Suite';
+                document.getElementById('whiteAccText').textContent = '95.0%';
+                document.getElementById('blackAccText').textContent = '92.0%';
+                setRingOffset('whiteAccRing', 95.0);
+                setRingOffset('blackAccRing', 92.0);
+                currentPly = 0;
+                renderAll();
+                return;
+            }
 
-    const mode = document.getElementById('game-mode').value;
-    if ((mode === 'ai-black' && game.turn() === 'b') || (mode === 'ai-white' && game.turn() === 'w')) {
-      return;
-    }
+            const preset = PRESET_GAMES[presetKey];
+            document.getElementById('topPlayerName').textContent = preset.black;
+            document.getElementById('bottomPlayerName').textContent = preset.white;
+            document.getElementById('whiteAccText').textContent = preset.whiteAcc;
+            document.getElementById('blackAccText').textContent = preset.blackAcc;
+            setRingOffset('whiteAccRing', parseFloat(preset.whiteAcc));
+            setRingOffset('blackAccRing', parseFloat(preset.blackAcc));
 
-    const moveMatch = legalTargets.find(m => m.to === sqName);
-    if (moveMatch) {
-      if (moveMatch.flags.includes('p')) {
-        openPromotionModal(selectedSquare, sqName);
-        return;
-      }
-      game.move({ from: selectedSquare, to: sqName });
-      selectedSquare = null;
-      legalTargets = [];
-      updateAll();
-      return;
-    }
+            // Replay preset SANs into moveTimeline
+            preset.moves.forEach((step) => {
+                const moveObj = game.move(step.san);
+                if (moveObj) {
+                    const engineRec = findBestEngineMove(game);
+                    moveTimeline.push({
+                        fen: game.fen(),
+                        san: moveObj.san,
+                        eval: step.eval,
+                        cls: step.cls,
+                        best: engineRec ? engineRec.move.san : '—',
+                        bestFrom: engineRec ? engineRec.move.from : null,
+                        bestTo: engineRec ? engineRec.move.to : null,
+                        comment: step.comment,
+                        from: moveObj.from,
+                        to: moveObj.to,
+                        color: moveObj.color
+                    });
+                }
+            });
 
-    const piece = game.get(sqName);
-    if (piece && piece.color === game.turn()) {
-      selectedSquare = sqName;
-      legalTargets = game.moves({ square: sqName, verbose: true });
-    } else {
-      selectedSquare = null;
-      legalTargets = [];
-    }
-    renderBoard();
-  }
+            // Start at move 1 so user immediately sees action + arrows
+            currentPly = Math.min(1, moveTimeline.length - 1);
+            game.load(moveTimeline[currentPly].fen);
+            renderAll();
+        }
 
-  function openPromotionModal(from, to) {
-    pendingPromotion = { from, to };
-    const color = game.turn();
-    const opts = document.getElementById('promo-options');
-    opts.innerHTML = ['q', 'r', 'b', 'n'].map(p => `
-      <button class="promo-btn" onclick="confirmPromotion('${p}')">
-        <img src="${PIECE_IMAGES[color + p.toUpperCase()]}" style="width:100%;height:100%" />
-      </button>
-    `).join('');
-    document.getElementById('promo-modal').style.display = 'flex';
-  }
+        function setRingOffset(id, pct) {
+            const circumference = 150.8;
+            const offset = circumference - (pct / 100) * circumference;
+            document.getElementById(id).style.strokeDashoffset = offset;
+        }
 
-  function confirmPromotion(pieceType) {
-    document.getElementById('promo-modal').style.display = 'none';
-    if (!pendingPromotion) return;
-    game.move({ from: pendingPromotion.from, to: pendingPromotion.to, promotion: pieceType });
-    pendingPromotion = null;
-    selectedSquare = null;
-    legalTargets = [];
-    updateAll();
-  }
+        // --- 9. RENDER CHESSBOARD, PIECES, BADGES & ARROWS ---
+        function renderBoard() {
+            const grid = document.getElementById('chessboardGrid');
+            grid.innerHTML = '';
 
-  function updateStatusAndHistory() {
-    const statusEl = document.getElementById('game-status');
-    if (game.in_checkmate()) {
-      statusEl.textContent = 'كش مات! فاز ' + (game.turn() === 'w' ? 'الأسود' : 'الأبيض');
-    } else if (game.in_draw()) {
-      statusEl.textContent = 'انتهت المباراة بالتعادل';
-    } else {
-      statusEl.textContent = (game.turn() === 'w' ? 'دور الأبيض' : 'دور الأسود') +
-        (game.in_check() ? ' (كش!)' : '');
-    }
+            const boardState = game.board();
+            const activeEntry = moveTimeline[currentPly] || {};
+            const inCheck = game.in_check();
+            const turnColor = game.turn();
 
-    const history = game.history();
-    const movesEl = document.getElementById('moves-list');
-    let html = '';
-    for (let i = 0; i < history.length; i += 2) {
-      html += `
-        <div class="move-num">${i / 2 + 1}.</div>
-        <div class="move-cell">${history[i] || ''}</div>
-        <div class="move-cell">${history[i + 1] || ''}</div>
-      `;
-    }
-    movesEl.innerHTML = html;
-    movesEl.scrollTop = movesEl.scrollHeight;
-    document.getElementById('fen-input').value = game.fen();
-  }
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const rankIdx = isFlipped ? 7 - r : r;
+                    const fileIdx = isFlipped ? 7 - c : c;
+                    const squareName = String.fromCharCode(97 + fileIdx) + (8 - rankIdx);
+                    const isLight = (rankIdx + fileIdx) % 2 === 0;
 
-  function updateAll() {
-    renderBoard();
-    updateStatusAndHistory();
-    analyzePosition();
-  }
+                    const sqDiv = document.createElement('div');
+                    sqDiv.className = `relative flex items-center justify-center transition-colors duration-200 ${isLight ? 'sq-light' : 'sq-dark'}`;
+                    sqDiv.dataset.square = squareName;
 
-  function resetGame() {
-    game.reset();
-    selectedSquare = null;
-    legalTargets = [];
-    updateAll();
-  }
+                    // Highlight last move
+                    if (activeEntry.from === squareName || activeEntry.to === squareName) {
+                        sqDiv.classList.add('sq-last-move');
+                    }
 
-  function undoMove() {
-    game.undo();
-    if (document.getElementById('game-mode').value !== 'analysis') game.undo();
-    selectedSquare = null;
-    legalTargets = [];
-    updateAll();
-  }
+                    // Highlight selected square
+                    if (selectedSquare === squareName) {
+                        sqDiv.classList.add('sq-selected');
+                    }
 
-  function flipBoard() {
-    flipped = !flipped;
-    renderBoard();
-    drawBestArrow(bestMoveUci);
-  }
+                    // Coordinate Labels (Coquette delicate serif/sans)
+                    if (c === 0) {
+                        const rankLabel = document.createElement('span');
+                        rankLabel.className = `absolute top-1 left-1.5 text-[9px] sm:text-[10px] font-bold pointer-events-none ${isLight ? 'text-roseAccent/80' : 'text-deepPlum/60'}`;
+                        rankLabel.textContent = 8 - rankIdx;
+                        sqDiv.appendChild(rankLabel);
+                    }
+                    if (r === 7) {
+                        const fileLabel = document.createElement('span');
+                        fileLabel.className = `absolute bottom-0.5 right-1.5 text-[9px] sm:text-[10px] font-bold pointer-events-none ${isLight ? 'text-roseAccent/80' : 'text-deepPlum/60'}`;
+                        fileLabel.textContent = String.fromCharCode(97 + fileIdx);
+                        sqDiv.appendChild(fileLabel);
+                    }
 
-  function toggleArrows() {
-    showBestArrow = !showBestArrow;
-    drawBestArrow(bestMoveUci);
-  }
+                    // Render Piece
+                    const piece = boardState[rankIdx][fileIdx];
+                    if (piece) {
+                        if (inCheck && piece.type === 'k' && piece.color === turnColor) {
+                            sqDiv.classList.add('sq-check');
+                        }
 
-  function loadFEN() {
-    const fen = document.getElementById('fen-input').value.trim();
-    if (game.load(fen)) {
-      selectedSquare = null;
-      legalTargets = [];
-      updateAll();
-    } else {
-      alert('كود FEN غير صالح');
-    }
-  }
+                        const pieceEl = document.createElement('div');
+                        pieceEl.className = 'piece-wrapper w-[82%] h-[82%] z-10 flex items-center justify-center';
+                        pieceEl.innerHTML = PIECE_SVGS[piece.color + piece.type];
+                        sqDiv.appendChild(pieceEl);
+                    }
 
-  function copyPGN() {
-    navigator.clipboard.writeText(game.pgn());
-    alert('تم نسخ سجل PGN');
-  }
+                    // Move Classification Floating Glossy Badge on Destination Square
+                    if (activeEntry.to === squareName && activeEntry.cls && CLASSIFICATIONS[activeEntry.cls]) {
+                        const clsInfo = CLASSIFICATIONS[activeEntry.cls];
+                        const badge = document.createElement('div');
+                        badge.className = `absolute -top-1.5 -right-1.5 z-30 w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[10px] sm:text-xs font-extrabold shadow-md border border-white ${clsInfo.badgeBg}`;
+                        badge.textContent = clsInfo.shortBadge;
+                        sqDiv.appendChild(badge);
+                    }
 
-  document.getElementById('game-mode').addEventListener('change', () => analyzePosition());
-  updateAll();
-  initStockfish();
-</script>
+                    // Legal Move Indicator
+                    const targetMove = legalTargets.find(m => m.to === squareName);
+                    if (targetMove) {
+                        const indicator = document.createElement('div');
+                        indicator.className = targetMove.captured ? 'legal-capture absolute z-20' : 'legal-dot absolute z-20';
+                        sqDiv.appendChild(indicator);
+                    }
+
+                    sqDiv.addEventListener('click', () => handleSquareClick(squareName));
+                    grid.appendChild(sqDiv);
+                }
+            }
+
+            renderArrows();
+            updateCapturedAndEndState();
+        }
+
+        // --- 10. DRAW TRANSLUCENT ROSE-GOLD ENGINE ARROWS ---
+        function renderArrows() {
+            const group = document.getElementById('arrowsGroup');
+            group.innerHTML = '';
+            if (!showArrows) return;
+
+            const activeEntry = moveTimeline[currentPly];
+            if (!activeEntry || !activeEntry.bestFrom || !activeEntry.bestTo) return;
+
+            drawArrowSvg(group, activeEntry.bestFrom, activeEntry.bestTo, 'url(#bestArrowGrad)');
+        }
+
+        function drawArrowSvg(container, fromSq, toSq, fillUrl) {
+            const p1 = squareToPercent(fromSq);
+            const p2 = squareToPercent(toSq);
+            const x1 = p1.x * 8, y1 = p1.y * 8;
+            const x2 = p2.x * 8, y2 = p2.y * 8;
+
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const len = Math.hypot(dx, dy);
+            if (len < 10) return;
+
+            const ux = dx / len;
+            const uy = dy / len;
+            const px = -uy;
+            const py = ux;
+
+            const shaftWidth = 14;
+            const headWidth = 36;
+            const headLength = 42;
+            const endX = x2 - ux * 14;
+            const endY = y2 - uy * 14;
+            const neckX = endX - ux * headLength;
+            const neckY = endY - uy * headLength;
+
+            const points = [
+                `${x1 + px * shaftWidth},${y1 + py * shaftWidth}`,
+                `${neckX + px * shaftWidth},${neckY + py * shaftWidth}`,
+                `${neckX + px * headWidth},${neckY + py * headWidth}`,
+                `${endX},${endY}`,
+                `${neckX - px * headWidth},${neckY - py * headWidth}`,
+                `${neckX - px * shaftWidth},${neckY - py * shaftWidth}`,
+                `${x1 - px * shaftWidth},${y1 - py * shaftWidth}`
+            ].join(' ');
+
+            const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+            poly.setAttribute('points', points);
+            poly.setAttribute('fill', fillUrl);
+            poly.setAttribute('stroke', '#FFFFFF');
+            poly.setAttribute('stroke-width', '2.5');
+            poly.setAttribute('stroke-linejoin', 'round');
+            container.appendChild(poly);
+        }
+
+        // --- 11. USER BOARD INTERACTION & FREE-PLAY ENGINE RESPONSE ---
+        function handleSquareClick(sq) {
+            stopAutoPlay();
+
+            // Check if clicking a legal destination square
+            const chosenMove = legalTargets.find(m => m.to === sq);
+            if (chosenMove) {
+                if (chosenMove.flags.includes('p')) {
+                    openPromotionModal(chosenMove.from, chosenMove.to);
+                } else {
+                    executeUserMove({ from: chosenMove.from, to: chosenMove.to });
+                }
+                return;
+            }
+
+            // Otherwise select piece of current turn
+            const piece = game.get(sq);
+            if (piece && piece.color === game.turn()) {
+                selectedSquare = sq;
+                legalTargets = game.moves({ square: sq, verbose: true });
+            } else {
+                selectedSquare = null;
+                legalTargets = [];
+            }
+            renderBoard();
+        }
+
+        function openPromotionModal(from, to) {
+            pendingPromotion = { from, to };
+            const modal = document.getElementById('promotionModal');
+            const choicesDiv = document.getElementById('promotionChoices');
+            choicesDiv.innerHTML = '';
+            const color = game.turn();
+
+            ['q', 'r', 'b', 'n'].forEach(role => {
+                const btn = document.createElement('button');
+                btn.className = 'glass-pill p-2 rounded-2xl aspect-square flex items-center justify-center hover:scale-110 transition';
+                btn.innerHTML = PIECE_SVGS[color + role];
+                btn.onclick = () => {
+                    modal.classList.add('hidden');
+                    executeUserMove({ from, to, promotion: role });
+                };
+                choicesDiv.appendChild(btn);
+            });
+            modal.classList.remove('hidden');
+        }
+
+        function executeUserMove(moveSpec) {
+            const prevEval = moveTimeline[currentPly]?.eval ?? 0.2;
+            const bestExpectedSan = moveTimeline[currentPly]?.best;
+
+            const moveObj = game.move(moveSpec);
+            if (!moveObj) return;
+
+            selectedSquare = null;
+            legalTargets = [];
+
+            // Branch timeline if user plays an alternative move
+            moveTimeline = moveTimeline.slice(0, currentPly + 1);
+
+            const newEval = evaluateBoardPawns(game);
+            const delta = moveObj.color === 'w' ? (newEval - prevEval) : (prevEval - newEval);
+
+            // Classify user's move
+            let cls = 'best';
+            let comment = 'A refined, harmonious continuation.';
+            if (moveObj.san === bestExpectedSan || delta >= 0.4) {
+                cls = delta >= 1.5 ? 'brilliant' : 'best';
+                comment = cls === 'brilliant'
+                    ? 'Brilliant! A dazzling tactical breakthrough.'
+                    : 'Spot-on! Matches the Étoile engine’s top recommendation.';
+            } else if (delta >= -0.35) {
+                cls = 'great';
+                comment = 'Strong, poised play keeping the momentum balanced.';
+            } else if (delta >= -1.4) {
+                cls = 'mistake';
+                comment = 'A slight inaccuracy — gave the opponent breathing room.';
+            } else {
+                cls = 'blunder';
+                comment = 'Oh no! That leaves a vulnerability on the board.';
+            }
+
+            const nextRec = findBestEngineMove(game);
+            moveTimeline.push({
+                fen: game.fen(),
+                san: moveObj.san,
+                eval: newEval,
+                cls,
+                best: nextRec ? nextRec.move.san : '—',
+                bestFrom: nextRec ? nextRec.move.from : null,
+                bestTo: nextRec ? nextRec.move.to : null,
+                comment,
+                from: moveObj.from,
+                to: moveObj.to,
+                color: moveObj.color
+            });
+
+            currentPly = moveTimeline.length - 1;
+            spawnSparkles(moveObj.to, cls === 'brilliant' ? 18 : 10);
+            playChime(game.in_check() ? 'check' : (cls === 'brilliant' ? 'brilliant' : (moveObj.captured ? 'capture' : 'move')));
+            renderAll();
+
+            // If in Free Play mode and it's now Black's turn, let Étoile AI reply smoothly
+            if (currentMode === 'freeplay' && !game.game_over() && game.turn() === 'b') {
+                setTimeout(() => {
+                    const aiChoice = findBestEngineMove(game);
+                    if (aiChoice) {
+                        executeUserMove({
+                            from: aiChoice.move.from,
+                            to: aiChoice.move.to,
+                            promotion: aiChoice.move.promotion || 'q'
+                        });
+                    }
+                }, 480);
+            }
+        }
+
+        // --- 12. UPDATE ANALYTICS PANEL, EVAL BAR, GRAPH & MOVE HISTORY ---
+        function renderAll() {
+            renderBoard();
+            updateEvalBar();
+            updateCoachCard();
+            updateEvalGraph();
+            updateMoveHistoryList();
+        }
+
+        function updateEvalBar() {
+            const entry = moveTimeline[currentPly] || { eval: 0.2 };
+            const ev = entry.eval;
+
+            // Sigmoid mapping from centipawn/pawn score (-10..+10) to 5%..95% white height
+            const clamped = Math.max(-10, Math.min(10, ev));
+            const whitePct = 50 + (clamped / 10) * 45;
+            document.getElementById('evalFillWhite').style.height = `${whitePct}%`;
+
+            const formatted = Math.abs(ev) >= 50
+                ? (ev > 0 ? 'M1' : '-M1')
+                : (ev > 0 ? `+${ev.toFixed(1)}` : ev.toFixed(1));
+
+            document.getElementById('evalTopText').textContent = ev < 0 ? formatted : '';
+            document.getElementById('evalBottomText').textContent = ev >= 0 ? formatted : '';
+
+            const advTag = document.getElementById('topAdvantageTag');
+            if (Math.abs(ev) < 0.4) {
+                advTag.textContent = 'Balanced 0.0';
+            } else if (ev > 0) {
+                advTag.textContent = `Pearl +${Math.min(ev, 99).toFixed(1)}`;
+            } else {
+                advTag.textContent = `Rose ${Math.max(ev, -99).toFixed(1)}`;
+            }
+        }
+
+        function updateCoachCard() {
+            const entry = moveTimeline[currentPly] || moveTimeline[0];
+            const clsInfo = CLASSIFICATIONS[entry.cls] || CLASSIFICATIONS.book;
+
+            document.getElementById('coachBadgeIcon').innerHTML = clsInfo.iconSvg;
+            const moveNumPrefix = currentPly === 0
+                ? ''
+                : `${Math.ceil(currentPly / 2)}${currentPly % 2 === 1 ? '.' : '...'} `;
+            document.getElementById('coachMoveSan').textContent = currentPly === 0 ? 'Starting Position' : `${moveNumPrefix}${entry.san}`;
+
+            const pill = document.getElementById('coachBadgePill');
+            pill.textContent = clsInfo.label;
+            pill.className = `text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${clsInfo.pillClass}`;
+
+            document.getElementById('coachCommentary').textContent = entry.comment;
+            document.getElementById('engineBestMoveText').textContent = entry.best || '—';
+
+            // Update Turn Indicator
+            const turnText = game.turn() === 'w' ? 'Pearl to move' : 'Velvet Rose to move';
+            document.querySelector('#turnIndicator span:last-child').textContent = game.game_over() ? 'Game Complete' : turnText;
+        }
+
+        function updateEvalGraph() {
+            const total = moveTimeline.length;
+            const svgWidth = 400;
+            const svgHeight = 100;
+
+            if (total <= 1) {
+                document.getElementById('evalLinePath').setAttribute('d', 'M 0 50 L 400 50');
+                document.getElementById('evalAreaPath').setAttribute('d', 'M 0 50 L 400 50 L 400 100 L 0 100 Z');
+                return;
+            }
+
+            const points = moveTimeline.map((m, idx) => {
+                const x = (idx / (total - 1)) * svgWidth;
+                const clamped = Math.max(-8, Math.min(8, m.eval));
+                const y = 50 - (clamped / 8) * 44; // y=6 is +8, y=94 is -8
+                return { x, y };
+            });
+
+            // Smooth cubic curve path
+            let lineD = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+            for (let i = 0; i < points.length - 1; i++) {
+                const curr = points[i];
+                const next = points[i + 1];
+                const midX = (curr.x + next.x) / 2;
+                lineD += ` C ${midX.toFixed(1)} ${curr.y.toFixed(1)}, ${midX.toFixed(1)} ${next.y.toFixed(1)}, ${next.x.toFixed(1)} ${next.y.toFixed(1)}`;
+            }
+
+            const areaD = `${lineD} L ${svgWidth} ${svgHeight} L 0 ${svgHeight} Z`;
+            document.getElementById('evalLinePath').setAttribute('d', lineD);
+            document.getElementById('evalAreaPath').setAttribute('d', areaD);
+
+            // Position scrubber dot
+            const activePt = points[currentPly] || points[0];
+            document.getElementById('graphCursorLine').setAttribute('x1', activePt.x);
+            document.getElementById('graphCursorLine').setAttribute('x2', activePt.x);
+            document.getElementById('graphCursorDot').setAttribute('cx', activePt.x);
+            document.getElementById('graphCursorDot').setAttribute('cy', activePt.y);
+        }
+
+        function updateMoveHistoryList() {
+            const container = document.getElementById('moveHistoryList');
+            container.innerHTML = '';
+
+            // Tally counts
+            const counts = { brilliant: 0, great: 0, best: 0, mistake: 0, blunder: 0 };
+            for (let i = 1; i < moveTimeline.length; i++) {
+                const c = moveTimeline[i].cls;
+                if (counts[c] !== undefined) counts[c]++;
+            }
+            document.getElementById('countBrilliant').textContent = counts.brilliant;
+            document.getElementById('countGreat').textContent = counts.great;
+            document.getElementById('countBest').textContent = counts.best;
+            document.getElementById('countMistake').textContent = counts.mistake;
+            document.getElementById('countBlunder').textContent = counts.blunder;
+
+            // Build rows of 2 half-moves
+            for (let i = 1; i < moveTimeline.length; i += 2) {
+                const moveNumber = Math.ceil(i / 2);
+                const whiteMove = moveTimeline[i];
+                const blackMove = moveTimeline[i + 1];
+
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-12 items-center gap-1.5 px-2 py-1 rounded-xl bg-white/55 border border-roseAccent/15';
+
+                const numCell = document.createElement('span');
+                numCell.className = 'col-span-2 text-[11px] font-bold text-plumMuted';
+                numCell.textContent = `${moveNumber}.`;
+                row.appendChild(numCell);
+
+                row.appendChild(createMovePill(whiteMove, i));
+                if (blackMove) {
+                    row.appendChild(createMovePill(blackMove, i + 1));
+                }
+
+                container.appendChild(row);
+            }
+
+            // Scroll active pill into view
+            const activeEl = container.querySelector('[data-active="true"]');
+            if (activeEl) {
+                activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+        }
+
+        function createMovePill(moveData, plyIndex) {
+            const isActive = plyIndex === currentPly;
+            const clsInfo = CLASSIFICATIONS[moveData.cls] || CLASSIFICATIONS.book;
+
+            const btn = document.createElement('button');
+            btn.dataset.active = isActive ? 'true' : 'false';
+            btn.className = `col-span-5 flex items-center justify-between px-2.5 py-1 rounded-full text-left font-semibold transition-all ${
+                isActive
+                    ? 'bg-gradient-to-r from-velvetRose to-roseAccent text-white shadow-sm scale-[1.02]'
+                    : 'hover:bg-pink-100/80 text-deepPlum'
+            }`;
+
+            const sanSpan = document.createElement('span');
+            sanSpan.textContent = moveData.san;
+
+            const badgeSpan = document.createElement('span');
+            badgeSpan.className = `text-[10px] px-1.5 rounded-full ${isActive ? 'bg-white/25 text-white' : 'text-velvetRose font-bold'}`;
+            badgeSpan.textContent = clsInfo.shortBadge;
+
+            btn.appendChild(sanSpan);
+            btn.appendChild(badgeSpan);
+
+            btn.addEventListener('click', () => {
+                stopAutoPlay();
+                jumpToPly(plyIndex);
+            });
+            return btn;
+        }
+
+        function updateCapturedAndEndState() {
+            // Simple material display from FEN
+            const fenBoard = game.fen().split(' ')[0];
+            const startCounts = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+            const currentW = { p: 0, n: 0, b: 0, r: 0, q: 0 };
+            const currentB = { p: 0, n: 0, b: 0, r: 0, q: 0 };
+
+            for (const ch of fenBoard) {
+                const lower = ch.toLowerCase();
+                if (startCounts[lower] !== undefined) {
+                    if (ch === lower) currentB[lower]++;
+                    else currentW[lower]++;
+                }
+            }
+
+            const symbols = { q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+            let capByW = '', capByB = '';
+            for (const k of ['q', 'r', 'b', 'n', 'p']) {
+                capByW += symbols[k].repeat(Math.max(0, startCounts[k] - currentB[k]));
+                capByB += symbols[k].repeat(Math.max(0, startCounts[k] - currentW[k]));
+            }
+            document.getElementById('capturedByWhite').textContent = capByW;
+            document.getElementById('capturedByBlack').textContent = capByB;
+
+            // Checkmate / Draw Shimmer Overlay
+            const banner = document.getElementById('gameEndBanner');
+            if (game.in_checkmate()) {
+                const winner = game.turn() === 'w' ? 'Velvet Rose' : 'Pearl White';
+                document.getElementById('gameEndTitle').textContent = 'Checkmate!';
+                document.getElementById('gameEndSubtitle').textContent = `${winner} claims the crown in radiant fashion.`;
+                banner.classList.remove('hidden');
+            } else if (game.in_draw()) {
+                document.getElementById('gameEndTitle').textContent = 'Royal Draw';
+                document.getElementById('gameEndSubtitle').textContent = 'An equal, harmonious conclusion.';
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        // --- 13. PLAYBACK CONTROLS & NAVIGATION ---
+        function jumpToPly(ply) {
+            currentPly = Math.max(0, Math.min(moveTimeline.length - 1, ply));
+            game.load(moveTimeline[currentPly].fen);
+            selectedSquare = null;
+            legalTargets = [];
+
+            const entry = moveTimeline[currentPly];
+            if (entry && entry.to) {
+                spawnSparkles(entry.to, entry.cls === 'brilliant' ? 16 : 8);
+                playChime(entry.cls === 'brilliant' ? 'brilliant' : 'move');
+            }
+            renderAll();
+        }
+
+        function startAutoPlay() {
+            if (autoPlayTimer) return;
+            if (currentPly >= moveTimeline.length - 1) {
+                jumpToPly(0);
+            }
+            document.getElementById('playPauseIcon').textContent = '⏸';
+            document.getElementById('playPauseLabel').textContent = 'Pause';
+            autoPlayTimer = setInterval(() => {
+                if (currentPly < moveTimeline.length - 1) {
+                    jumpToPly(currentPly + 1);
+                } else {
+                    stopAutoPlay();
+                }
+            }, 1150);
+        }
+
+        function stopAutoPlay() {
+            if (autoPlayTimer) {
+                clearInterval(autoPlayTimer);
+                autoPlayTimer = null;
+            }
+            document.getElementById('playPauseIcon').textContent = '▶';
+            document.getElementById('playPauseLabel').textContent = 'Replay';
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        // --- 14. EVENT LISTENERS ---
+        document.getElementById('btnFirst').addEventListener('click', () => { stopAutoPlay(); jumpToPly(0); });
+        document.getElementById('btnPrev').addEventListener('click', () => { stopAutoPlay(); jumpToPly(currentPly - 1); });
+        document.getElementById('btnNext').addEventListener('click', () => { stopAutoPlay(); jumpToPly(currentPly + 1); });
+        document.getElementById('btnLast').addEventListener('click', () => { stopAutoPlay(); jumpToPly(moveTimeline.length - 1); });
+
+        document.getElementById('btnPlayPause').addEventListener('click', () => {
+            if (autoPlayTimer) stopAutoPlay();
+            else startAutoPlay();
+        });
+
+        document.getElementById('btnFlip').addEventListener('click', () => {
+            isFlipped = !isFlipped;
+            renderBoard();
+        });
+
+        document.getElementById('presetSelect').addEventListener('change', (e) => {
+            loadPresetGame(e.target.value);
+            showToast(`Loaded ${e.target.options[e.target.selectedIndex].text}`);
+        });
+
+        document.getElementById('newGameBtn').addEventListener('click', () => {
+            document.getElementById('presetSelect').value = 'freeplay';
+            loadPresetGame('freeplay');
+            showToast('Fresh Pearl & Rose board ready!');
+        });
+
+        document.getElementById('toggleArrowsBtn').addEventListener('click', (e) => {
+            showArrows = !showArrows;
+            e.target.textContent = showArrows ? 'Hide Arrows' : 'Show Arrows';
+            renderArrows();
+        });
+
+        document.getElementById('soundToggleBtn').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔔' : '🔕';
+            document.querySelector('#soundToggleBtn span:last-child').textContent = soundEnabled ? 'Chimes On' : 'Muted';
+            if (soundEnabled) playChime('move');
+        });
+
+        document.getElementById('closeBannerBtn').addEventListener('click', () => {
+            document.getElementById('gameEndBanner').classList.add('hidden');
+        });
+
+        // Click on Evaluation Graph to Scrub Moves
+        document.getElementById('evalGraphSvg').addEventListener('click', (e) => {
+            if (moveTimeline.length <= 1) return;
+            stopAutoPlay();
+            const rect = e.currentTarget.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            const targetPly = Math.round(ratio * (moveTimeline.length - 1));
+            jumpToPly(targetPly);
+        });
+
+        // Copy PGN via execCommand fallback
+        document.getElementById('copyPgnBtn').addEventListener('click', () => {
+            const pgnLines = [];
+            for (let i = 1; i < moveTimeline.length; i += 2) {
+                const num = Math.ceil(i / 2);
+                const w = moveTimeline[i]?.san || '';
+                const b = moveTimeline[i + 1]?.san || '';
+                pgnLines.push(`${num}. ${w} ${b}`.trim());
+            }
+            const pgnStr = pgnLines.join(' ') || '1. e4';
+            const tempInput = document.createElement('textarea');
+            tempInput.value = pgnStr;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('Copied couture PGN to clipboard!');
+        });
+
+        // Keyboard Left / Right Arrow Support
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') {
+                stopAutoPlay();
+                jumpToPly(currentPly - 1);
+            } else if (e.key === 'ArrowRight') {
+                stopAutoPlay();
+                jumpToPly(currentPly + 1);
+            }
+        });
+
+        // Boot App
+        window.onload = () => {
+            loadPresetGame('immortal');
+        };
+    </script>
 </body>
 </html>
